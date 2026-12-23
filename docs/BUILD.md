@@ -33,9 +33,11 @@ pwsh -NoProfile -File scripts/build.ps1 -Release
 pwsh -NoProfile -File scripts/package.ps1
 ```
 
-正式构建会运行绘图、桌面面板、日历、模型模拟接口和连接协议测试。面板截图位于 `build/review`。打包脚本检查文件清单、版本和扩展权限，重新解压并逐个文件比对 SHA-256，然后在 `dist` 写入 Windows 便携包、离线演示 HTML 和校验清单。同名发布包已存在时会停止，防止覆盖。
+正式构建会运行绘图、桌面面板、日历、模型模拟接口和连接协议测试。面板截图位于 `build/review`。打包脚本检查文件清单、版本和扩展权限，重新解压并逐个文件比对 SHA-256，然后在 `dist` 写入 Windows 便携包和校验清单。同名发布包已存在时会停止，防止覆盖。
 
-可从下载目录核对发布文件。把校验清单与两个文件放在同一个目录下，再运行以下命令。
+[在线小剧场](https://xvshifu.github.io/Shiling/)由 GitHub Pages 托管。打包时也会生成 `artifacts/时令-窗沿小剧场.html`。更新网站时，将它复制为 `codex/pages` 分支根目录的 `index.html`，保留同目录的 `.nojekyll`，再推送该分支。
+
+可从下载目录核对发布文件。把校验清单与 Windows 压缩包放在同一个目录下，再运行以下命令。
 
 ```powershell
 Get-Content -LiteralPath 'Shiling-v1.0.0-SHA256SUMS.txt' | ForEach-Object {

@@ -5,12 +5,12 @@
 <p align="center">给 AI 对话框添一道随四季变化的窗沿。</p>
 <p align="center">
   <a href="https://github.com/XVSHIFU/Shiling/releases/download/v1.0.0/Shiling-v1.0.0-Windows-x64.zip"><strong>下载 Windows 版</strong></a>　·　
-  <a href="https://github.com/XVSHIFU/Shiling/releases/download/v1.0.0/Shiling-v1.0.0-Demo.html">下载离线体验页</a>　·　
+  <a href="https://xvshifu.github.io/Shiling/">在线体验</a>　·　
   <a href="docs/使用说明.txt">使用说明</a>　·　
   <a href="https://github.com/XVSHIFU/Shiling/releases">版本记录</a>
 </p>
 
-![时令的五段实录，山雀抖雪、檐下听雨、猫爪接萤、玉兔捞月和窗沿牧场](docs/images/seasons.gif)
+[![时令的五段实录，山雀抖雪、檐下听雨、猫爪接萤、玉兔捞月和窗沿牧场](docs/images/seasons.gif)](https://xvshifu.github.io/Shiling/)
 
 山雀在雪上留下脚印，黑猫偶尔伸爪去够一粒萤火。你可以让窗沿跟着节气变，也可以让它一直停在喜欢的那一天。
 
@@ -18,7 +18,7 @@
 
 ## 先试试看
 
-- **只想看效果**　下载 [离线体验页](https://github.com/XVSHIFU/Shiling/releases/download/v1.0.0/Shiling-v1.0.0-Demo.html)，用浏览器打开，点「演一段」。可以试写、切换昼夜、调节输入框宽度，也可以把牧场时间拨到一天以后。体验页不会保存输入或改变正式存档。
+- **只想看效果**　打开[在线小剧场](https://xvshifu.github.io/Shiling/)，点「演一段」。可以试写、切换昼夜、调节输入框宽度，也可以把牧场时间拨到一天以后。体验页不会发送或保存试写内容，也不会改变正式存档。
 - **在桌面上用**　将 [Windows 压缩包](https://github.com/XVSHIFU/Shiling/releases/download/v1.0.0/Shiling-v1.0.0-Windows-x64.zip) 完整解压到可写目录，双击 `时令.exe`。适用于 Windows 10 / 11 x64，设置面板需要 .NET Framework 4.8。保留 `runtime` 和 `网页扩展` 两个文件夹，桌面小鲸也会使用扩展目录中的动画。
 - **在网页上用**　扩展已包含在同一个压缩包里。在「应用 → 网页」复制扩展路径，打开 `chrome://extensions` 或 `edge://extensions`，开启开发者模式，选择「加载已解压的扩展程序」，选中 `网页扩展` 文件夹。点工具栏的时令图标，按需授权站点，刷新聊天页。
 
@@ -59,9 +59,9 @@
 
 桌面动效使用透明悬浮层，绘制区域不接管输入。遇到能识别边界的菜单或弹窗时会避让。部分自绘弹窗没有提供边界，可能出现遮挡，可以从托盘临时暂停。
 
-![浏览器扩展在本地模拟的 DeepSeek 输入框上显示小鲸和初雪](docs/images/web.png)
+![DeepSeek 网页截图，输入框上沿落了一层薄雪，小鲸站在右侧](docs/images/web.png)
 
-上图是扩展在本地模拟页面上的效果。网页小鲸可以独立活动。若要共享牧场或从网页打开桌面对话，在扩展「窗沿」里复制 ID，在桌面「窗沿牧场」允许该 ID，再回到扩展点「连接」。只授权自己安装的时令扩展。
+上图是时令在 DeepSeek 网页上的效果。网页小鲸可以独立活动。若要共享牧场或从网页打开桌面对话，在扩展「窗沿」里复制 ID，在桌面「窗沿牧场」允许该 ID，再回到扩展点「连接」。只授权自己安装的时令扩展。
 
 ## 数据与隐私
 

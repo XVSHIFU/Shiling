@@ -7,10 +7,9 @@ $title=if($Preview){'时令-伙伴一体版-开发预览'}else{"Shiling-v$versio
 if($Staging -and !$Preview){throw 'Only development previews may be staged.'}
 $folder=if($Staging){Join-Path 'tmp' ('preview-'+[guid]::NewGuid().ToString('N').Substring(0,8))}else{'dist'}
 $dest=Join-Path $folder $title
-$demoName="Shiling-v$version-Demo.html"
 $sumsName="Shiling-v$version-SHA256SUMS.txt"
 if((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath "$dest.zip") -or
-    (!$Preview -and ((Test-Path -LiteralPath "$folder/$demoName") -or (Test-Path -LiteralPath "$folder/$sumsName")))){
+    (!$Preview -and (Test-Path -LiteralPath "$folder/$sumsName"))){
     throw "A release with this name already exists. Existing files were kept."
 }
 $allowed=@(
@@ -60,10 +59,10 @@ if($manifest.web_accessible_resources.Count -ne 1 -or
    (Compare-Object $manifest.optional_host_permissions $manifest.web_accessible_resources[0].matches)){throw 'Unexpected public resources'}
 if(!$Preview){
     node scripts/showcase.mjs "$base/网页扩展"
-    if($LASTEXITCODE -ne 0){throw 'Could not build the offline demo.'}
+    if($LASTEXITCODE -ne 0){throw 'Could not build the GitHub Pages demo.'}
     $html=Get-Content -LiteralPath 'artifacts/时令-窗沿小剧场.html' -Encoding utf8 -Raw
     if(!$html.Contains('id="licenses"') -or $html.Contains('[[source]]') -or $html.Contains((Get-Location).Path) -or
-        $html.Contains([Environment]::GetFolderPath('UserProfile'))){throw 'Invalid offline demo'}
+        $html.Contains([Environment]::GetFolderPath('UserProfile'))){throw 'Invalid GitHub Pages demo'}
 }
 $null=New-Item -ItemType Directory -Path $dest
 foreach($name in $allowed){
@@ -83,10 +82,6 @@ foreach($name in $allowed){
 Write-Host "Verified $($allowed.Length) files in $dir.zip and extracted copy $verification\$title"
 if(!$Preview){
     $dist=Split-Path -Parent $dir
-    Copy-Item -LiteralPath 'artifacts/时令-窗沿小剧场.html' -Destination (Join-Path $dist $demoName)
-    $sums=foreach($item in @("$title.zip",$demoName)){
-        $sum=(Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $dist $item)).Hash.ToLowerInvariant()
-        "$sum  $item"
-    }
-    [IO.File]::WriteAllLines((Join-Path $dist $sumsName),[string[]]$sums,[Text.Encoding]::ASCII)
+    $sum=(Get-FileHash -Algorithm SHA256 -LiteralPath "$dir.zip").Hash.ToLowerInvariant()
+    [IO.File]::WriteAllLines((Join-Path $dist $sumsName),[string[]]@("$sum  $title.zip"),[Text.Encoding]::ASCII)
 }

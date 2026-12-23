@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>时令 · 窗沿小剧场</title>
+<meta name="description" content="在线体验时令的 41 个输入框主题和窗沿牧场。看看山雀抖雪、猫爪接萤，也可以种一株向日葵。">
 <link rel="icon" href="[[mark]]">
 <style>
 :root{color-scheme:light;--page:#fafbfd;--paper:#fff;--ink:#171f2d;--sub:#526076;--line:#dce2eb;--active:#155ccf;--focus:#4086ed;--control:#fdfefecf;--soft:#eff3fa;--glow-a:#cadffd99;--glow-b:#f9cab259}
@@ -80,6 +81,9 @@ output{font-variant-numeric:tabular-nums;min-width:3.4em}
 #visits,#flip{margin-left:auto}
 footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:14px 0;justify-content:space-between;gap:20px}
 #note{font-variant-numeric:tabular-nums}
+.links{display:flex;gap:20px;white-space:nowrap}
+.links a{color:var(--active);text-decoration:none;text-underline-offset:4px}
+.links a:hover,.links a:focus-visible{text-decoration:underline}
 @media(max-width:850px){main{width:calc(100% - 32px)}nav{gap:8px}nav .sample div{inset-inline:8px}nav b{padding:10px 7px;font-size:14px;text-align:center}nav small{display:none}.switches,.stage-line{gap:15px}#visits,#flip{margin:0}input[type=range]{width:104px}.scene{height:355px}#description{font-size:14px}.field-tools{padding-inline:10px}footer{flex-wrap:wrap}}
 @media(max-width:610px){.brand{gap:7px}.brand b{font-size:20px}.brand img{width:29px;height:29px}.tools #play{padding:8px 11px}.tools{gap:4px}#pause,#mode{padding:8px}h1{display:none}main{width:calc(100% - 22px);padding-top:18px}header{margin-bottom:15px;padding-inline:3px}.scene{height:329px;border-radius:17px}.title{left:7%;top:9%}#description{font-size:13px}#stamp{margin-left:6px}#field{bottom:12%;width:calc(100% - 42px)}.switches,.stage-line{padding-inline:5px;gap:14px 18px}.switches{font-size:13px}.switches label:first-child{display:none}nav{margin:15px 0 5px;display:flex;gap:4px;justify-content:space-between}nav button{flex:auto;border-radius:8px}nav b{font-size:13px;padding:10px 2px}nav .sample{display:none}#phase{order:-1;width:100%;justify-content:space-between}#phase button{padding:7px 8px}.stage-line select{font-size:13px}.stage-line{font-size:13px}textarea{font-size:14px;padding-inline:15px}.field-tools .select{max-width:49%}.field-tools select{max-width:100%}#note{display:none}footer{padding:14px 5px}.tools button{font-size:13px}.tools svg{width:16px;height:16px}.stage-line label{gap:5px}}
 @media(max-width:795px){#holidays{grid-template-columns:repeat(6,minmax(0,1fr))}#holidays button{font-size:13px}}
@@ -138,7 +142,11 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:
  <label><input type="checkbox" id="edges" checked>边角</label>
  <label title="真实应用里只显示输入框周围的装饰"><input type="checkbox" id="backdrop" checked>山水背景</label>
 </div>
-<footer><span id="privacy">离线试写，文字不会发送或保存。</span><span id="note"></span></footer>
+<footer>
+ <span id="privacy">试写的文字不会发送或保存。</span>
+ <span id="note"></span>
+ <span class="links"><a href="https://github.com/XVSHIFU/Shiling">GitHub</a><a href="https://github.com/XVSHIFU/Shiling/releases/latest">下载 Windows 版</a></span>
+</footer>
 </main>
 <script>[[source]]</script>
 <script>
