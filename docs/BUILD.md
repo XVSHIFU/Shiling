@@ -40,7 +40,7 @@ pwsh -NoProfile -File scripts/package.ps1
 可从下载目录核对发布文件。把校验清单与 Windows 压缩包放在同一个目录下，再运行以下命令。
 
 ```powershell
-Get-Content -LiteralPath 'Shiling-v1.0.0-SHA256SUMS.txt' | ForEach-Object {
+Get-Content -LiteralPath 'Shiling-v1.0.1-SHA256SUMS.txt' | ForEach-Object {
     $expected, $file = $_ -split '  ', 2
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
         throw "文件校验失败 $file"

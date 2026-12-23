@@ -21,6 +21,22 @@ inline HANDLE LabMutex(LPSECURITY_ATTRIBUTES sa,BOOL owner,LPCWSTR name){
 }
 #define CreateMutexW LabMutex
 
+// Synthetic cursor coordinates exist only on the isolated test desktop.
+inline BOOL LabBuddyCursor(POINT* p){
+    auto f=FindWindowW(L"Shiling.Buddy",nullptr);
+    auto value=f?GetPropW(f,L"Shiling.Lab.Pointer"):nullptr;
+    if(!value)return GetCursorPos(p);
+    p->x=(short)LOWORD((ULONG_PTR)value);p->y=(short)HIWORD((ULONG_PTR)value);
+    return TRUE;
+}
+inline SHORT LabBuddyButton(int key){
+    auto f=FindWindowW(L"Shiling.Buddy",nullptr);
+    if(f&&GetPropW(f,L"Shiling.Lab.Pointer")&&(key==VK_LBUTTON||key==VK_RBUTTON))return SHORT(0x8000);
+    return GetAsyncKeyState(key);
+}
+#define GetCursorPos LabBuddyCursor
+#define GetAsyncKeyState LabBuddyButton
+
 inline BOOL LabTrackMenu(HMENU menu,UINT flags,int x,int y,HWND host,LPTPMPARAMS prms){
     SetPropW(host,L"Shiling.Lab.Last",(HANDLE)(ULONG_PTR)GetMenuItemID(menu,GetMenuItemCount(menu)-1));
     SetPropW(host,L"Shiling.Lab.Active",(HANDLE)menu);

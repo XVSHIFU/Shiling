@@ -131,6 +131,57 @@ void menuLab(HWND actor,Config& local){
     key(VK_ESCAPE);PostMessageW(broker,WM_CANCELMODE,0,0);
     expect(until([](){return openMenus().count==0;},1000),"no menu left open");
 }
+void flightLab(HWND pet,Config& local){
+    MONITORINFO mi{sizeof(mi)};
+    GetMonitorInfoW(MonitorFromWindow(pet,MONITOR_DEFAULTTONEAREST),&mi);
+    RECT work=mi.rcWork;
+    auto event=[&](UINT m,int x,int y){
+        SetPropW(pet,L"Shiling.Lab.Pointer",(HANDLE)(ULONG_PTR)MAKELONG(x,y));
+        SendMessageW(pet,m,m==WM_LBUTTONUP?0:MK_LBUTTON,0);
+        if(m==WM_LBUTTONUP)RemovePropW(pet,L"Shiling.Lab.Pointer");
+    };
+    auto start=[&](){
+        auto b=box(pet);POINT pt{(b.left+b.right)/2,(b.top+b.bottom)/2};
+        event(WM_LBUTTONDOWN,pt.x,pt.y);return pt;
+    };
+    int k=int(100*scale(testWindow));
+    int x=work.right-3*k,y=work.top+2*k;
+    start();
+    event(WM_MOUSEMOVE,x,y);pump(64);
+    auto intermediate=box(pet);
+    pump(290);
+    event(WM_LBUTTONUP,x,y);
+    expect(until([&](){local.load();return local.num(L"buddyPlace",-1)==1&&abs(local.num(L"buddyX",0)-x)<k/6;}),"gentle placement saves coordinates");
+    auto here=box(pet);
+    expect(abs((intermediate.top+intermediate.bottom)/2-y)>k/6&&abs((here.top+here.bottom)/2-y)<k/6,"spring tracks and settles");
+    auto fling=[&](){
+        auto pt=start();int step=k/4;
+        for(int i=1;i<=6;i++){pump(15);event(WM_MOUSEMOVE,pt.x+step*i,pt.y);}
+        event(WM_LBUTTONUP,pt.x+step*6,pt.y);
+    };
+    fling();
+    bool wall=false,back=false;
+    for(int i=0;i<95&&!back;i++){
+        pump(10);auto b=box(pet);
+        if(b.right>=work.right-k/3)wall=true;
+        if(wall&&b.right<work.right-k/2)back=true;
+    }
+    expect(wall&&back,"throw rebounds off work area");
+    auto grab=start();event(WM_LBUTTONUP,grab.x,grab.y);pump(150);
+    here=box(pet);pump(200);auto held=box(pet);
+    expect(EqualRect(&here,&held)&&held.bottom<work.bottom-k/2,"can catch a flying pet");
+    fling();
+    bool floor=false,rebound=false;
+    expect(until([&](){
+        auto b=box(pet);
+        if(b.bottom>work.bottom-k/4)floor=true;
+        if(floor&&b.bottom<work.bottom-k/2)rebound=true;
+        local.load();
+        return rebound&&abs(local.num(L"buddyY",0)-work.bottom)<k/8;
+    },14500),"floor rebounds and saves final resting position");
+    here=box(pet);pump(260);held=box(pet);
+    expect(EqualRect(&here,&held)&&held.bottom<=work.bottom,"motion stops above taskbar");
+}
 void buddyLab(Config& local){
     expect(local.patch({{L"buddy",L"1"},{L"buddyPlace",L"2"},{L"buddyRoam",L"0"},{L"buddyVoice",L"1"}}),"activate integrated companion");
     PostMessageW(broker,Reload,0,0);
@@ -170,6 +221,8 @@ void buddyLab(Config& local){
     expect(IsWindowVisible(f)&&width(box(f))>=40,"action playback");
     SetPropW(f,L"Shiling.SaveCompanion",(HANDLE)6);
     metrics("buddy",program,2100);
+    PostMessageW(broker,Perform,0,0);pump(210);
+    flightLab(f,local);
     PostMessageW(broker,Toggle,0,0);
     expect(until([&](){return !IsWindowVisible(f)&&!IsWindowVisible(t);}),"master pause includes companion");
     PostMessageW(broker,Toggle,0,0);

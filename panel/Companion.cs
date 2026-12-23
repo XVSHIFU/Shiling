@@ -178,7 +178,7 @@ namespace Shiling {
             Item(group,"气泡字号","随系统缩放，长句会自动换行。",Segment(PetFonts.Select(a=>a.ToString()).ToArray(),
                 PickIndex(PetFonts,PetFont),i=>{if(Save("buddyFont",PetFonts[i]))Build(true);}));
             var pos=Data.Number("buddyPlace",0);
-            Item(group,"停留位置",pos==0?"找不到输入框时，在桌面右下角等你。":pos==1?"拖动小鲸可以更换停留位置。":"离开输入框后自动隐藏。",
+            Item(group,"停留位置",pos==0?"找不到输入框时，在桌面右下角等你。":pos==1?"轻放或甩出，停稳后记住落点。":"离开输入框后自动隐藏。",
                 Segment(new[]{"自动跟随","停在桌面","仅输入框"},pos,i=>{
                     if(Save("buddyPlace",i,"buddyX",null,"buddyY",null))Build(true);
                 }));
@@ -186,7 +186,7 @@ namespace Shiling {
                 Data.Number("buddySide",81)<50?0:1,i=>{if(Save("buddySide",i==0?19:81))Build(true);}));
             else Item(group,"位置复原","将小鲸放回主屏幕右下角。",ActionButton("回到角落",()=>{
                 if(Save("buddyX",null,"buddyY",null))Say("已恢复默认位置");},"","outline"));
-            Setting(group,"自由漫游","偶尔走一小段。拖动小鲸会固定到桌面。","buddyRoam");
+            Setting(group,"自由漫游","偶尔走一小段。慢拖可轻放，快速甩出会弹跳。","buddyRoam");
             Item(group,"浏览器里只显示网页伙伴","使用 Chrome 或 Edge 时隐藏桌面上的小鲸。请先在扩展「伙伴」里开启。",
                 Switch("","浏览器让位",Data.Flag("buddyBrowser",false),v=>Save("buddyBrowser",v?1:0)));
             Setting(group,"季节小动物","关掉后小鲸可以独享窗沿，牧场里的小兔会保留。","visitors");

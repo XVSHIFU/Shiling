@@ -1,6 +1,13 @@
 namespace Shiling {
-  interface SceneAPI {
+  export interface MotionAPI {
     memory:{buffer:ArrayBuffer};
+    sh_grab(x:number,y:number,px:number,py:number,t:number):void;
+    sh_pull(px:number,py:number,t:number):void;
+    sh_drop(t:number,animate:number):number;
+    sh_step(t:number,left:number,top:number,right:number,bottom:number,animate:number):number;
+    sh_pose():number;
+  }
+  interface SceneAPI extends MotionAPI {
     sh_data():number;
     sh_reset():void;
     sh_scene(id:number,w:number,h:number,r:number,t:number,d:number,a:number,x:number,y:number,f:number,c:number):number;
@@ -45,6 +52,7 @@ namespace Shiling {
   }
   export class Painter {
     private api?:SceneAPI;
+    get physics():MotionAPI{return this.api!;}
     private ctx:CanvasRenderingContext2D;
     private prefs=defaults;
     private playing=false;

@@ -17,8 +17,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("时令 · 桌面动效设置")]
 [assembly: AssemblyProduct("时令")]
 #if STABLE
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 #else
 [assembly: AssemblyVersion("0.0.0.0")]
 [assembly: AssemblyFileVersion("0.0.0.0")]
@@ -27,7 +27,7 @@ using System.Reflection;
 namespace Shiling {
     partial class Panel : Window {
 #if STABLE
-        const string Edition="1.0.0";
+        const string Edition="1.0.1";
 #else
         const string Edition="开发预览";
 #endif

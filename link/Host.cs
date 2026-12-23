@@ -8,8 +8,8 @@ using System.Web.Script.Serialization;
 [assembly: AssemblyTitle("时令 · 牧场连接")]
 [assembly: AssemblyProduct("时令")]
 #if STABLE
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 #else
 [assembly: AssemblyVersion("0.0.0.0")]
 [assembly: AssemblyFileVersion("0.0.0.0")]

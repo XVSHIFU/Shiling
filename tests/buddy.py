@@ -2,8 +2,93 @@
 from pathlib import Path
 import json, sys, time
 from playwright.sync_api import sync_playwright
+if len(sys.argv)==1:sys.argv.append("build/desktop/preview/网页扩展")
 if "--fixture-grants" not in sys.argv:sys.argv.append("--fixture-grants")
 from web import root, extension, domains, fixture, dest
+
+def fling(page,sx,sy,hit,scale):
+    """Check actual pointer hit regions without exposing the extension's closed shadow DOM."""
+    def position():
+        return page.evaluate("""()=>{
+            const hit=(x,y)=>!!document.elementFromPoint(x,y)?.hasAttribute('data-shiling');
+            for(let y=10;y<innerHeight;y+=28)for(let x=10;x<innerWidth;x+=28){
+                if(!hit(x,y))continue;
+                let a=x,b=x,c=y,d=y;
+                while(a>0&&hit(a-1,y))a--;
+                while(b<innerWidth-1&&hit(b+1,y))b++;
+                const cx=(a+b)/2;
+                while(c>0&&hit(cx,c-1))c--;
+                while(d<innerHeight-1&&hit(cx,d+1))d++;
+                return [Math.round(cx),Math.round((c+d)/2)];
+            }
+            return null;
+        }""")
+    def toss(x,y,dx,dy):
+        page.mouse.move(x,y);page.mouse.down()
+        for n in range(1,8):
+            page.mouse.move(x+dx*n,y+dy*n)
+        page.mouse.up()
+    page.mouse.move(sx,sy);page.mouse.down()
+    page.mouse.move(815,115,steps=9)
+    page.wait_for_timeout(240);page.mouse.up();page.wait_for_timeout(540)
+    assert hit(page,815,115),position()
+    toss(815,115,20,0)
+    furthest=0
+    for _ in range(45):
+        pt=position()
+        if pt:
+            furthest=max(furthest,pt[0])
+            if furthest>982 and pt[0]<944:break
+        page.wait_for_timeout(16)
+    else:raise AssertionError(("right side rebound",furthest,pt))
+    # A fast throw can move more than a hit box between measuring a frame and
+    # dispatching a click. Only count a catch if pointerdown reached the pet.
+    page.evaluate("""()=>{window.grabbed=false;
+        document.addEventListener("pointerdown",e=>{
+            if(e.target.hasAttribute("data-shiling"))window.grabbed=true;
+        },true)
+    }""")
+    for _ in range(12):
+        pt=position()
+        if not pt:
+            page.wait_for_timeout(16);continue
+        if pt[1]>590:break
+        page.mouse.click(pt[0]-6,pt[1]+4)
+        if page.evaluate("window.grabbed"):break
+    assert page.evaluate("window.grabbed"),"test pointer missed the moving pet"
+    page.wait_for_timeout(130)
+    caught=position();page.wait_for_timeout(250)
+    assert caught and position()==caught,("catch",caught,position())
+    toss(*caught,-23,12)
+    bounced=landed=False
+    floor=False
+    stable=0
+    start=time.monotonic()
+    prev=None
+    while time.monotonic()-start<13:
+        point=position()
+        if point:
+            if point[1]>645: floor=True
+            if floor and point[1]<585:bounced=True
+            stable=stable+1 if point==prev and point[1]>650 else 0
+            if stable>=6:
+                landed=True;break
+        prev=point
+        page.wait_for_timeout(65)
+    assert bounced and landed,("landing",floor,bounced,landed,point)
+    page.wait_for_timeout(300)
+    assert point==position()
+    page.screenshot(path=dest/("web-buddy-landed-"+str(scale)+".png"))
+    page.mouse.click(*point,button="right")
+    for _ in range(5):page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(350)
+    assert hit(page,sx,sy),("return to sill",position())
+    page.emulate_media(reduced_motion="reduce")
+    toss(sx,sy,36,-22);page.wait_for_timeout(450)
+    assert hit(page,sx+252,sy-154),("reduced motion",position())
+    page.emulate_media(reduced_motion="no-preference")
+    print("OK",scale,"web throw, catch, bounce, rest, return and reduced motion",flush=True)
 
 def run(scale):
     with sync_playwright() as pw:
@@ -95,8 +180,12 @@ def run(scale):
             page.evaluate("document.querySelector('#cover').remove()")
             until(lambda:hit(page,x,y))
             page.mouse.move(x,y);page.mouse.down()
-            page.mouse.move(b["x"]+b["width"]*.19,y,steps=10);page.mouse.up()
+            page.mouse.move(b["x"]+b["width"]*.19,y,steps=10)
+            # Pause to place the pet back on the sill instead of throwing it.
+            page.wait_for_timeout(200);page.mouse.up()
             until(lambda:saved()["side"]<30)
+            if site[0]=="deepseek":
+                fling(page,round(b["x"]+b["width"]*.19),y,hit,scale)
             editor=page.locator("main textarea,main [contenteditable]").first
             editor.fill("本地测试文本，不应传送。")
             assert "本地测试文本" not in json.dumps(worker.evaluate("chrome.storage.local.get(null)"),ensure_ascii=False)

@@ -4,7 +4,7 @@
 <h1 align="center">时令 · Shiling</h1>
 <p align="center">给 AI 对话框添一道随四季变化的窗沿。</p>
 <p align="center">
-  <a href="https://github.com/XVSHIFU/Shiling/releases/download/v1.0.0/Shiling-v1.0.0-Windows-x64.zip"><strong>下载 Windows 版</strong></a>　·　
+  <a href="https://github.com/XVSHIFU/Shiling/releases/download/v1.0.1/Shiling-v1.0.1-Windows-x64.zip"><strong>下载 Windows 版</strong></a>　·　
   <a href="https://xvshifu.github.io/Shiling/">在线体验</a>　·　
   <a href="docs/使用说明.txt">使用说明</a>　·　
   <a href="https://github.com/XVSHIFU/Shiling/releases">版本记录</a>
@@ -19,7 +19,7 @@
 ## 先试试看
 
 - **只想看效果**　打开[在线小剧场](https://xvshifu.github.io/Shiling/)，点「演一段」。可以试写、切换昼夜、调节输入框宽度，也可以把牧场时间拨到一天以后。体验页不会发送或保存试写内容，也不会改变正式存档。
-- **在桌面上用**　将 [Windows 压缩包](https://github.com/XVSHIFU/Shiling/releases/download/v1.0.0/Shiling-v1.0.0-Windows-x64.zip) 完整解压到可写目录，双击 `时令.exe`。适用于 Windows 10 / 11 x64，设置面板需要 .NET Framework 4.8。保留 `runtime` 和 `网页扩展` 两个文件夹，桌面小鲸也会使用扩展目录中的动画。
+- **在桌面上用**　将 [Windows 压缩包](https://github.com/XVSHIFU/Shiling/releases/download/v1.0.1/Shiling-v1.0.1-Windows-x64.zip) 完整解压到可写目录，双击 `时令.exe`。适用于 Windows 10 / 11 x64，设置面板需要 .NET Framework 4.8。保留 `runtime` 和 `网页扩展` 两个文件夹，桌面小鲸也会使用扩展目录中的动画。
 - **在网页上用**　扩展已包含在同一个压缩包里。在「应用 → 网页」复制扩展路径，打开 `chrome://extensions` 或 `edge://extensions`，开启开发者模式，选择「加载已解压的扩展程序」，选中 `网页扩展` 文件夹。点工具栏的时令图标，按需授权站点，刷新聊天页。
 
 ## 从托盘就能切换
@@ -43,6 +43,8 @@
 半小时发芽，6 小时长叶，24 小时成熟或开花。关掉软件后，作物按经过的时间继续生长。换主题不会清空菜地，重新播种才会替换作物。
 
 小鲸可以跟随输入框，也可以停在桌面。右击它可以选动作、更改大小和气泡字号。想记点什么，在「桌面伙伴」里可以写笔记、添加待办和设置每日提醒。
+
+按住小鲸慢慢拖，停一下再松手就能轻放。快速甩出去，它会在屏幕工作区或网页可见范围内碰边弹回，最后停在落点。飞到一半也能伸手接住。想让它回到窗沿，桌面上右击选「停留位置 → 跟随输入框」，网页里右击选「回到输入框」。
 
 | 窗沿牧场 | 桌面伙伴 |
 | :---: | :---: |

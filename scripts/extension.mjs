@@ -15,8 +15,8 @@ fs.appendFileSync(into("catalog.js"),"\nglobalThis.ShilingPet="+fs.readFileSync(
 fs.cpSync("build/friend/sprites",into("sprites"),{recursive:true});
 fs.copyFileSync("docs/伙伴素材许可.txt",into("credits.txt"));
 const emitted=fs.readFileSync("tmp/engine.mjs","utf8");
-const code=emitted.replace(/^import \* as env from 'env';/,"const env={sinf:Math.sin,sqrtf:Math.sqrt};")
-  .replace(/^export var (memory|sh_data|sh_reset|sh_touch|sh_scene|sh_life) = retasmFunc\.\w+;$/gm,"");
+const code=emitted.replace(/^import \* as env from 'env';/,"const env={sinf:Math.sin,sqrtf:Math.sqrt,expf:Math.exp};")
+  .replace(/^export var (memory|sh_data|sh_reset|sh_touch|sh_scene|sh_life|sh_grab|sh_pull|sh_drop|sh_step|sh_pose) = retasmFunc\.\w+;$/gm,"");
 if(!code.includes("var retasmFunc = asmFunc(")||/^\s*(import|export) /m.test(code))throw Error("Unexpected wasm2js exports");
 fs.writeFileSync(into("shared.js"),"globalThis.ShilingScene=function(){\n"+code+"\nreturn retasmFunc;\n};\n");
 console.log("Extension built at "+dest);

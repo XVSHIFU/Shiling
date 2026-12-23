@@ -10,7 +10,7 @@ $target=if($Release){'build\desktop\stage'}else{'build\desktop\preview'}
 # PowerShell's current location can differ from the process working directory
 # used by System.IO, especially when building a second checkout in one session.
 $target=Join-Path $PWD.Path $target
-$version=if($Release){'1.0.0'}else{'dev'}
+$version=if($Release){'1.0.1'}else{'dev'}
 foreach($dir in @('build\catalog',"$target\runtime","$target\网页扩展","$target\开源许可")){
     $null=New-Item -ItemType Directory -Path $dir -Force
 }
@@ -62,7 +62,7 @@ foreach($i in 0..9){$refs+="/resource:build\catalog\view$i.jpg,view$i"}
 $refs+=@('/r:System.Net.Http.dll','/r:System.Security.dll','/resource:build\catalog\companion.json,companion')
 & "$fx\csc.exe" @refs /target:winexe "/out:$target\runtime\Panel.exe" panel\*.cs link\PlotLink.cs
 Confirm-ExitCode 'Panel'
-& clang++.exe --target=wasm32 -Oz -ffreestanding -nostdlib -fno-exceptions -fno-rtti -Ibuild/catalog core/scene.cpp '-Wl,--no-entry,--export=sh_scene,--export=sh_touch,--export=sh_data,--export=sh_reset,--export=sh_life,--allow-undefined,--strip-all' -o tmp/scene.wasm
+& clang++.exe --target=wasm32 -Oz -ffreestanding -nostdlib -fno-exceptions -fno-rtti -Ibuild/catalog core/scene.cpp core/companion_web.cpp '-Wl,--no-entry,--export=sh_scene,--export=sh_touch,--export=sh_data,--export=sh_reset,--export=sh_life,--export=sh_grab,--export=sh_pull,--export=sh_drop,--export=sh_step,--export=sh_pose,--allow-undefined,--strip-all' -o tmp/scene.wasm
 Confirm-ExitCode 'Web motion'
 node node_modules/binaryen/bin/wasm2js tmp/scene.wasm --all-features -O3 -o tmp/engine.mjs
 Confirm-ExitCode 'Offline conversion'

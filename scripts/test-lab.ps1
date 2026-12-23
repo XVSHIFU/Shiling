@@ -12,7 +12,7 @@ $manifest=[ordered]@{name='org.shiling.window_garden';description='时令 · 共
 [IO.File]::WriteAllText((Join-Path $dir '牧场连接.json'),($manifest | ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
 $assetPath=Join-Path $dir '网页扩展/sprites'
 $null=New-Item -ItemType Directory -Path $assetPath -Force
-foreach($name in @('idle','wave','walk','sleep','doze','wake','happy','say','cat','note','look','stretch','fish','giggle','cheer','think')){
+foreach($name in @('idle','wave','walk','sleep','doze','wake','carry','happy','say','cat','note','look','stretch','fish','giggle','cheer','think')){
     Copy-Item -LiteralPath (Join-Path $Bundle "网页扩展/sprites/$name.png") -Destination $assetPath
 }
 Write-Host "WindowLab $dir"

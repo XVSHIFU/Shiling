@@ -1,4 +1,5 @@
 #include "companion.hpp"
+#include "../core/companion_motion.h"
 #include <objidl.h>
 #include <gdiplus.h>
 #include <shellapi.h>
@@ -46,8 +47,17 @@ std::unique_ptr<g::Bitmap> sheet;
 int lastSheet=-1,clip=0,lastDraw=-1,alarmStamp=0;
 int x=0,y=0,freeX=0,freeY=0,roamOffset=0,walkFrom=0,walkTo=0;
 float dpi=1;
-bool floating=false,hasPosition=false,pressed=false,drag=false,menuOpen=false;
-POINT down{},carry{};
+bool floating=false,hasPosition=false,pressed=false,drag=false,menuOpen=false,caught=false;
+POINT down{},pointer{};
+shiling_motion::Body body;
+double motionTime(){
+    return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+bool moving(){return drag||caught||body.phase==shiling_motion::Placing||body.phase==shiling_motion::Flying;}
+void setRate(){
+    // A 12 fps sprite can move at display speed without decoding any extra frames.
+    SetTimer(host,timer,(pressed||moving())?USER_TIMER_MINIMUM:opt.motion?1000/animationRate:200,nullptr);
+}
 Str speech;
 int rnd(int max){
     static unsigned state=(unsigned)GetTickCount64()|1;
@@ -106,6 +116,33 @@ void vanish(HWND wnd){if(wnd&&IsWindowVisible(wnd))ShowWindow(wnd,SW_HIDE);}
 void select(int i){
     clip=(i<0||i>=total)?0:i;
     since=GetTickCount64();lastDraw=-1;
+}
+void cancelGesture(){
+    bool active=moving();
+    pressed=drag=caught=false;body.stop();
+    if(GetCapture()==pet)ReleaseCapture();
+    if(active)select(opt.sleep?3:0);
+    setRate();
+}
+void land(){
+    body.stop();roamOffset=0;walkStart=0;
+    freeX=x;freeY=y;hasPosition=true;
+    select(opt.sleep?3:0);setRate();
+    nextScene=GetTickCount64()+26000+rnd(51000);
+    // Commit exactly once, after settling. Other settings can change during a flight.
+    Config c;
+    if(c.patch({{L"buddyPlace",L"1"},{L"buddyX",std::to_wstring(x)},{L"buddyY",std::to_wstring(y)}})){
+        opt.place=1;opt.px=x;opt.py=y;
+        PostMessageW(host,Reload,0,0);
+    }
+}
+void moveHand(POINT p){
+    pointer=p;
+    if(!drag&&(abs(down.x-p.x)>units(4)||abs(down.y-p.y)>units(4))){
+        drag=true;walkStart=0;until=0;select(6);
+        vanish(balloon);
+    }
+    if(drag)body.pull(float(p.x),float(p.y),motionTime());
 }
 void speak(const Str& words){
     speech=words;until=GetTickCount64()+std::clamp<Time>(3400+words.size()*196,4900,18000);
@@ -189,42 +226,48 @@ void showMenu(POINT at){
     }
     menuOpen=false;PostMessageW(host,WM_NULL,0,0);
 }
+void releaseHand(){
+    bool moved=drag,grabbed=caught;
+    pressed=drag=caught=false;
+    if(moved)body.drop(motionTime(),opt.motion);
+    else body.stop();
+    if(GetCapture()==pet)ReleaseCapture();
+    setRate();
+    if(!moved){if(grabbed)land();else blink();}
+}
 LRESULT CALLBACK companionProc(HWND h,UINT m,WPARAM w,LPARAM l){
     if(m==WM_MOUSEACTIVATE)return MA_NOACTIVATE;
     if(h==balloon&&m==WM_NCHITTEST)return HTTRANSPARENT;
     if(h==pet)switch(m){
     case WM_RBUTTONUP:{
+        if(pressed)return 0;
+        if(moving())land();
         POINT pos{};GetCursorPos(&pos);showMenu(pos);return 0;
     }
     case WM_LBUTTONDBLCLK:
-        pressed=drag=false;ReleaseCapture();PostMessageW(host,Friend,1,0);return 0;
+        if(moving()){cancelGesture();land();}
+        else if(pressed)cancelGesture();
+        PostMessageW(host,Friend,1,0);return 0;
     case WM_LBUTTONDOWN:
-        GetCursorPos(&down);carry={x,y};pressed=true;SetCapture(h);return 0;
+        if(pressed||!GetCursorPos(&down))return 0;
+        pointer=down;caught=moving();pressed=true;
+        body.grab(float(x),float(y),float(down.x),float(down.y),motionTime(),dpi);
+        SetCapture(h);setRate();return 0;
     case WM_MOUSEMOVE:
         if(pressed){
-            POINT p{};GetCursorPos(&p);
-            if(!drag&&(abs(down.x-p.x)>units(4)||abs(down.y-p.y)>units(4))){
-                drag=true;walkStart=0;until=0;select(6);
-            }
-            if(drag){freeX=carry.x+p.x-down.x;freeY=carry.y+p.y-down.y;hasPosition=true;}
+            POINT p{};if(GetCursorPos(&p))moveHand(p);
         }
         return 0;
     case WM_LBUTTONUP:
         if(pressed){
-            const bool moved=drag;pressed=drag=false;ReleaseCapture();
-            if(moved){
-                freeX=x;freeY=y;roamOffset=0;
-                Config c;
-                if(c.patch({{L"buddyPlace",L"1"},{L"buddyX",std::to_wstring(x)},{L"buddyY",std::to_wstring(y)}})){
-                    PostMessageW(host,Reload,0,0);
-                }
-                select(opt.sleep?3:0);
-            }else blink();
+            POINT p{};if(GetCursorPos(&p))moveHand(p);
+            releaseHand();
         }
         return 0;
     case WM_CAPTURECHANGED:
-        if(drag)select(opt.sleep?3:0);
-        pressed=drag=false;return 0;
+    case WM_CANCELMODE:
+        if(pressed)cancelGesture();
+        return 0;
     }
     return DefWindowProcW(h,m,w,l);
 }
@@ -299,6 +342,20 @@ void present(const RECT& frame,const Covers& covers, float ratio,const RECT& wor
     float factor=opt.size*dpi/(float)clipWidth;
     int w=std::max(1,roundi(factor*s.w)),h=std::max(1,roundi(factor*s.h));
     int left=x+roundi((s.x-clipWidth*.5f)*factor),top=y+roundi((s.y-149)*factor);
+    const auto pose=body.pose();
+    const bool deform=moving()&&(fabsf(pose.tilt)>.1f||pose.scaleX!=1||pose.scaleY!=1);
+    int imageW=w,imageH=h;
+    if(deform){
+        const float radians=pose.tilt*.017453293f,cs=cosf(radians),sn=fabsf(sinf(radians));
+        imageW=int(ceilf((cs*w+sn*h)*pose.scaleX));
+        imageH=int(ceilf((cs*h+sn*w)*pose.scaleY));
+        // Keep the compressed edge planted against the surface that it hit.
+        left=bound(left+(w-imageW)/2,work.left,work.right-imageW);
+        top=bound(top+(h-imageH)/2,work.top,work.bottom-imageH);
+        if(pose.scaleY<1&&pose.y>work.bottom-units(opt.size*.08f))top=work.bottom-imageH;
+        if(pose.scaleX<1&&pose.x>work.right-units(opt.size*.25f))left=work.right-imageW;
+        if(pose.scaleX<1&&pose.x<work.left+units(opt.size*.25f))left=work.left;
+    }
     if(!floating&&intersects({left,top,left+w,top+h},frame,covers,ratio)){suspend();return;}
     if(clip!=lastSheet){
         auto fn=folder()+L"网页扩展\\sprites\\"+s.key+L".png";
@@ -309,17 +366,23 @@ void present(const RECT& frame,const Covers& covers, float ratio,const RECT& wor
         }
         lastSheet=clip;lastDraw=-1;
     }
-    if(lastDraw!=n||w!=actor.w||h!=actor.h){
-        if(!actor.setup(w,h)){suspend();return;}
-        g::Bitmap target(w,h,4*w,PixelFormat32bppPARGB,actor.raw);
+    if(deform||lastDraw!=n||imageW!=actor.w||imageH!=actor.h){
+        if(!actor.setup(imageW,imageH)){suspend();return;}
+        g::Bitmap target(imageW,imageH,4*imageW,PixelFormat32bppPARGB,actor.raw);
         g::Graphics draw(&target);
-        draw.Clear(g::Color(0,0,0,0));draw.SetInterpolationMode(g::InterpolationModeHighQualityBicubic);
+        draw.Clear(g::Color(0,0,0,0));draw.SetInterpolationMode(deform?g::InterpolationModeHighQualityBilinear:g::InterpolationModeHighQualityBicubic);
         draw.SetPixelOffsetMode(g::PixelOffsetModeHalf);
+        if(deform){
+            draw.TranslateTransform(imageW*.5f,imageH*.5f);
+            draw.ScaleTransform(pose.scaleX,pose.scaleY);
+            draw.RotateTransform(pose.tilt);
+            draw.TranslateTransform(-w*.5f,-h*.5f);
+        }
         draw.DrawImage(sheet.get(),g::Rect(0,0,w,h),(n%clipColumns)*s.w,(n/clipColumns)*s.h,s.w,s.h,g::UnitPixel);
-        lastDraw=n;
+        lastDraw=deform?-1:n;
     }
     actor.present(pet,left,top);
-    if(!until||now>=until||drag||menuOpen||speech.empty()){vanish(balloon);return;}
+    if(!until||now>=until||moving()||menuOpen||speech.empty()){vanish(balloon);return;}
     if(!bubble.raw&&!buildBubble(width(work)-units(16)))return;
     int bx=bound(x-bubble.w/2,work.left+units(5),work.right-bubble.w-units(5)),by=top-bubble.h-units(1);
     if(by<work.top){
@@ -367,8 +430,9 @@ void plan(Time now,bool quiet){
         CloseHandle(speaking);speaking=nullptr;requesting=false;
         if(status!=0&&now>=until&&!opt.sleep&&opt.voice)speak(smallTalk[rnd((int)std::size(smallTalk))]);
     }
-    if(!drag&&!pressed&&(clip!=0&&clip!=3)&&now-since>=Time(sprites[clip].count)*1000/animationRate)select(opt.sleep?3:0);
-    if(opt.sleep||pressed||menuOpen||drag)return;
+    if(moving()||pressed||menuOpen)return;
+    if((clip!=0&&clip!=3)&&now-since>=Time(sprites[clip].count)*1000/animationRate)select(opt.sleep?3:0);
+    if(opt.sleep)return;
     if(!todos.empty()&&now>=until&&now>=nextReminderCheck){
         nextReminderCheck=now+1000;
         const auto wall=std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -431,16 +495,20 @@ bool yieldBrowser=false;
 
 void close(){
     cancelSpeech();
+    body.stop();pressed=drag=caught=false;
     if(host)KillTimer(host,timer);
     if(pet)DestroyWindow(pet);
     if(balloon)DestroyWindow(balloon);
     pet=balloon=nullptr;
     sheet.reset();lastDraw=lastSheet=-1;actor.clear();bubble.clear();
     if(token){g::GdiplusShutdown(token);token=0;}
-    pressed=drag=false;until=0;walkStart=0;roamOffset=0;
+    until=0;walkStart=0;roamOffset=0;
     speech.clear();
 }
-void suspend(){vanish(pet);vanish(balloon);}
+void suspend(){
+    if(pressed||moving())cancelGesture();
+    vanish(pet);vanish(balloon);
+}
 void configure(HWND owner,const Config& settings,bool animate){
     host=owner;
     auto before=opt;
@@ -476,6 +544,7 @@ void configure(HWND owner,const Config& settings,bool animate){
     std::sort(todos.begin(),todos.end(),[](const Due& a,const Due& b){return a.stamp<b.stamp;});
     yieldBrowser=settings.num(L"buddyBrowser",0)!=0;
     if(!before.on||before.place!=opt.place||before.px!=opt.px||before.py!=opt.py){
+        if(pressed||moving())cancelGesture();
         hasPosition=opt.px!=INT_MIN&&opt.py!=INT_MIN;
         if(hasPosition){freeX=opt.px;freeY=opt.py;}
         walkStart=0;roamOffset=0;
@@ -496,24 +565,31 @@ void configure(HWND owner,const Config& settings,bool animate){
         bubble.clear();
         if(before.on&&!opt.sleep)speak(L"这个字号看得清吗？");
     }
-    SetTimer(host,timer,opt.motion?1000/animationRate:200,nullptr);
+    setRate();
 }
 void tick(const RECT& frame,const Covers& covers,float ratio,bool hide,bool typing){
     if(!opt.on||!pet||!token||menuOpen)return;
-    bool dock=!IsRectEmpty(&frame)&&opt.place!=1&&!drag;
-    if(!drag&&(hide||(!dock&&opt.place==2)||(yieldBrowser&&browserFront()))){suspend();return;}
+    if(hide){suspend();return;}
+    if(pressed){
+        // A non-activating tool window may lose mouse messages beyond its
+        // own rectangle. Poll only while the user has grabbed this pet.
+        POINT p{};if(GetCursorPos(&p))moveHand(p);
+        if(!(GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON)?VK_RBUTTON:VK_LBUTTON)&0x8000))releaseHand();
+    }
+    bool dock=!IsRectEmpty(&frame)&&opt.place!=1&&!moving();
+    if(!moving()&&((!dock&&opt.place==2)||(yieldBrowser&&browserFront()))){suspend();return;}
     Time now=GetTickCount64();
     if(floating==dock){
         floating=!dock;roamOffset=0;
         if(walkStart){walkStart=0;select(opt.sleep?3:0);}
     }
     if(dock&&width(frame)<ratio*(opt.size*.62f+196.f)){suspend();return;}
-    POINT point=dock?POINT{(frame.left+frame.right)/2,frame.top}:hasPosition?POINT{freeX,freeY}:POINT{0,0};
+    POINT point=moving()?pointer:dock?POINT{(frame.left+frame.right)/2,frame.top}:hasPosition?POINT{freeX,freeY}:POINT{0,0};
     auto prev=dpi;
     RECT work=monitor(point,dpi);
     if(dock)dpi=ratio;
     if(prev!=dpi){bubble.clear();lastDraw=-1;}
-    if(!hasPosition&&!dock){
+    if(!hasPosition&&!dock&&!moving()){
         freeX=work.right-units(104);freeY=work.bottom-units(28);hasPosition=true;
     }
     plan(now,typing);
@@ -522,7 +598,13 @@ void tick(const RECT& frame,const Covers& covers,float ratio,bool hide,bool typi
         roamOffset=roundi(walkFrom+(walkTo-walkFrom)*t*t*(3.f-2.f*t));
         if(t>=1){walkStart=0;select(0);}
     }
-    if(dock){
+    if(moving()){
+        float size=dpi*opt.size;
+        body.advance(motionTime(),{work.left+.20f*size,work.top+.49f*size,
+                                   work.right-.215f*size,work.bottom-.012f*size},opt.motion);
+        x=roundi(body.x);y=roundi(body.y);
+        if(body.phase==shiling_motion::Still)land();
+    }else if(dock){
         int middle=(frame.left+frame.right)/2;
         int center=frame.left+width(frame)*opt.side/100+units((float)roamOffset);
         int outer=units(47+opt.size*.22f),inner=units(86+opt.size*.20f);
@@ -530,9 +612,11 @@ void tick(const RECT& frame,const Covers& covers,float ratio,bool hide,bool typi
         y=frame.top-units(2);
         if(y-units(opt.size*.48f)<work.top){suspend();return;}
     }else{
-        int margin=units(opt.size*.31f);
-        x=bound(freeX+units((float)roamOffset),int(work.left)+margin,int(work.right)-margin);
-        y=bound(freeY,work.top+units(opt.size*.52f),work.bottom-units(opt.size*.06f));
+        const auto &s=sprites[clip];
+        float scale=opt.size/(float)clipWidth;
+        x=bound(freeX+units((float)roamOffset),work.left+units((clipWidth*.5f-s.x)*scale),
+            work.right-units((s.x+s.w-clipWidth*.5f)*scale));
+        y=bound(freeY,work.top+units((149-s.y)*scale),work.bottom-units(std::max(.012f*opt.size,(s.y+s.h-149)*scale)));
     }
     present(frame,covers,ratio,work,now);
 }

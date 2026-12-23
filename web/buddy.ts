@@ -83,7 +83,14 @@ namespace Shiling {
     private left=0;
     private top=0;
     private size=124;
-    private drag:{pointer:number,origin:number,side:number,active:boolean}|null=null;
+    private drag:{pointer:number,x:number,y:number,footY:number,active:boolean,caught:boolean}|null=null;
+    private feet={x:0,y:0};
+    // Free placement is local to this tab. Different sites have different controls.
+    private parked:{x:number,y:number}|null=null;
+    private inMotion=false;
+    private motionFrame=0;
+    private pose:Float32Array;
+    private blockDoubleUntil=0;
     private anchor=[0,0];
     private group="日常";
     private pageIndex=0;
@@ -92,7 +99,8 @@ namespace Shiling {
     private pointerTimer=0;
     private container:HTMLElement;
     private fps=30;
-    constructor(root:ShadowRoot,signal:AbortSignal){
+    constructor(root:ShadowRoot,signal:AbortSignal,private physics:MotionAPI){
+      this.pose=new Float32Array(physics.memory.buffer,physics.sh_pose(),5);
       this.container=root.host as HTMLElement;
       const common='font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;position:absolute;margin:0;box-sizing:border-box;letter-spacing:normal;text-align:left;color:#172740;border:1px solid #d9e1f0;background:#fff;box-shadow:0 3px 11px #1329421d;user-select:none;direction:ltr;';
       this.home.style.cssText="position:absolute;display:block;border:0;padding:0;margin:0;background:transparent;cursor:grab;touch-action:none;pointer-events:auto;outline-offset:2px;user-select:none";
@@ -118,36 +126,58 @@ namespace Shiling {
       this.home.onpointerdown=e=>{
         if(!e.isTrusted)return;
         e.stopPropagation();this.dismiss();
-        if(e.button!==0)return;
+        if(e.button!==0||this.drag)return;
+        clearTimeout(this.pointerTimer);
         e.preventDefault();this.home.setPointerCapture(e.pointerId);
-        this.drag={pointer:e.pointerId,origin:e.clientX,side:this.options.side,active:false};
+        const caught=this.inMotion;
+        if(caught)this.stopMotion(true);
+        this.physics.sh_grab(this.feet.x,this.feet.y,e.clientX,e.clientY,e.timeStamp);
+        this.drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,footY:this.feet.y,active:false,caught};
       };
-      this.home.onpointermove=e=>{
+      const track=(e:PointerEvent)=>{
         const d=this.drag;
         if(!e.isTrusted||!d||d.pointer!==e.pointerId||!this.rect)return;
-        if(!d.active&&Math.abs(d.origin-e.clientX)>4){d.active=true;this.play("carry");this.home.style.cursor="grabbing";this.wander=this.offset=0;}
+        if(!d.active&&Math.max(Math.abs(d.x-e.clientX),Math.abs(d.y-e.clientY))>4){
+          d.active=this.inMotion=true;this.wander=this.offset=this.messageEnd=0;
+          this.home.style.cursor="grabbing";
+          this.physics.sh_step(e.timeStamp,0,0,innerWidth,innerHeight,Number(this.motion));
+          this.play("carry");
+        }
         if(!d.active)return;
-        this.options.side=clamp(Math.round((e.clientX-this.rect.left)*100/this.rect.width),10,90);
-        this.place();
+        for(const pt of e.getCoalescedEvents?.()??[])this.physics.sh_pull(pt.clientX,pt.clientY,pt.timeStamp);
+        this.physics.sh_pull(e.clientX,e.clientY,e.timeStamp);
+        this.requestMotion();
       };
+      this.home.onpointermove=track;
       this.home.onpointerup=e=>{
         const d=this.drag;if(!d||e.pointerId!==d.pointer||!e.isTrusted)return;
+        track(e);
         this.drag=null;this.home.style.cursor="grab";
-        if(d.active){this.save({side:this.options.side});this.play(this.options.sleep?"sleep":"idle");return;}
+        if(d.active){
+          this.blockDoubleUntil=performance.now()+360;
+          const thrown=this.physics.sh_drop(e.timeStamp,Number(this.motion));
+          const b=this.rect;
+          // A deliberate slow drop back on the sill keeps the old side preference.
+          if(!thrown&&b&&e.clientX>b.left&&e.clientX<b.right&&Math.abs(d.footY+e.clientY-d.y-b.top)<15){
+            this.stopMotion(false);
+            this.returnHome(clamp(Math.round((e.clientX-b.left)*100/b.width),10,90));
+            return;
+          }
+          this.requestMotion();return;
+        }
+        if(d.caught){this.blockDoubleUntil=performance.now()+360;return;}
         clearTimeout(this.pointerTimer);
         this.pointerTimer=window.setTimeout(()=>this.greet(),230);
       };
-      this.home.onlostpointercapture=()=>{
-        if(this.drag){this.options.side=this.drag.side;this.drag=null;this.play(this.options.sleep?"sleep":"idle");}
-        this.home.style.cursor="grab";
-      };
+      this.home.onlostpointercapture=this.home.onpointercancel=()=>this.cancelDrag();
       this.home.onclick=e=>{
         e.stopPropagation();e.preventDefault();
         if(!e.detail&&e.isTrusted)this.open();
       };
       this.home.ondblclick=e=>{
         if(!e.isTrusted)return;
-        clearTimeout(this.pointerTimer);e.preventDefault();e.stopPropagation();void this.chat();
+        clearTimeout(this.pointerTimer);e.preventDefault();e.stopPropagation();
+        if(performance.now()>=this.blockDoubleUntil)void this.chat();
       };
       this.home.oncontextmenu=e=>{
         if(!e.isTrusted)return;
@@ -164,8 +194,39 @@ namespace Shiling {
         list[(n+(e.key==="ArrowUp"||e.shiftKey?-1:1)+list.length)%list.length]?.focus();
       };
       document.addEventListener("pointerdown",e=>{if(e.target!==this.container)this.dismiss();},{signal,capture:true});
-      window.addEventListener("blur",()=>this.dismiss(),{signal});
+      window.addEventListener("blur",()=>{this.cancelDrag();this.dismiss();},{signal});
       this.minMotion.addEventListener("change",()=>this.configure(this.options,this.fps,this.linked),{signal});
+    }
+    private cancelDrag(){
+      if(!this.drag)return;
+      const id=this.drag.pointer;
+      this.drag=null;this.home.style.cursor="grab";
+      if(this.home.hasPointerCapture(id))this.home.releasePointerCapture(id);
+      if(this.inMotion)this.stopMotion(false);
+    }
+    private requestMotion(){
+      if(!this.motionFrame&&this.visible)this.motionFrame=requestAnimationFrame(this.moveFrame);
+    }
+    private moveFrame=()=>{
+      this.motionFrame=0;
+      if(!this.inMotion||!this.visible)return;
+      const w=this.freeSize();
+      const phase=this.physics.sh_step(performance.now(),.20*w,.49*w,innerWidth-.215*w,innerHeight-.012*w,Number(this.motion));
+      if(phase===0){this.stopMotion(true);return;}
+      this.place();this.requestMotion();
+    };
+    private stopMotion(keep:boolean){
+      cancelAnimationFrame(this.motionFrame);this.motionFrame=0;
+      this.inMotion=false;
+      if(keep)this.parked={x:this.pose[0]/Math.max(1,innerWidth),y:this.pose[1]/Math.max(1,innerHeight)};
+      this.schedule();this.play(this.options.sleep?"sleep":"idle");
+    }
+    private freeSize(){
+      return Math.max(1,Math.min(this.options.size,innerWidth,innerHeight*1.6));
+    }
+    private returnHome(side=this.options.side){
+      this.parked=null;this.offset=this.wander=0;
+      this.save({side});
     }
     private save(changes:Partial<BuddyPrefs>){
       const next={...this.options,...changes};
@@ -177,6 +238,11 @@ namespace Shiling {
       const prev=this.options;
       this.linked=linked;this.options=next;this.fps=fps;
       this.motion=fps>0&&!this.minMotion.matches;
+      if(prev.side!==next.side||!next.enabled){
+        this.cancelDrag();
+        if(this.inMotion)this.stopMotion(false);
+        this.parked=null;this.wander=this.offset=0;
+      }
       this.note.style.fontSize=next.font+"px";
       if(!next.enabled){this.hide();return;}
       if(!prev.enabled||prev.sleep!==next.sleep||!this.started){
@@ -219,6 +285,8 @@ namespace Shiling {
       this.menu.style.display="none";this.menu.replaceChildren();
     }
     private open(x=this.left+12,y=this.top+8){
+      this.cancelDrag();
+      if(this.inMotion)this.stopMotion(true);
       this.anchor=[x,y];this.messageEnd=0;
       this.note.style.display="none";this.build("main");
     }
@@ -246,7 +314,8 @@ namespace Shiling {
         add("选个动作…",()=>this.build("groups"));rule();
         add("伙伴大小   "+Math.round(p.size*100/124)+"%",()=>this.build("size"));
         add("气泡字号   "+p.font,()=>this.build("font"));
-        add(p.side<50?"移到右边":"移到左边",()=>this.save({side:p.side<50?81:19}));
+        if(this.parked)add("回到输入框",()=>this.returnHome());
+        add(p.side<50?"移到右边":"移到左边",()=>this.returnHome(p.side<50?81:19));
         add("自由漫游",()=>this.save({roam:!p.roam}),p.roam);
         add("主动说话",()=>this.save({voice:!p.voice}),p.voice);rule();
         if(this.linked)add("时令伙伴设置",()=>void this.openDesktop("buddy"));
@@ -278,30 +347,62 @@ namespace Shiling {
     private covered(left:number,top:number,w:number,h:number){
       return this.holes.some(r=>left<r.right&&left+w>r.left&&top<r.bottom&&top+h>r.top);
     }
+    private overlaps(b:DOMRect,x:number,y:number,w:number,h:number){
+      return x<b.right&&x+w>b.left&&y<b.bottom&&y+h>b.top;
+    }
+    private restSpot(b:DOMRect,x:number,y:number,w:number,h:number){
+      x=clamp(x,0,Math.floor(innerWidth-w));y=clamp(y,0,Math.floor(innerHeight-h));
+      if(!this.overlaps(b,x,y,w,h))return [x,y];
+      // Preserve the release point unless it would cover the actual composer.
+      // Keep the original anchor so the pet can return when the box shrinks.
+      return [[x,Math.floor(b.top-h-4)],[x,Math.ceil(b.bottom+4)],
+              [Math.floor(b.left-w-4),y],[Math.ceil(b.right+4),y]]
+        .filter(([l,t])=>l>=0&&t>=0&&l+w<=innerWidth&&t+h<=innerHeight)
+        .sort(([l,t],[r,u])=>Math.abs(x-l)+Math.abs(y-t)-Math.abs(x-r)-Math.abs(y-u))[0];
+    }
     private place(){
       if(!this.visible||!this.rect)return;
       const b=this.rect,p=this.options,c=this.actor.clip;
-      const width=this.size=Math.min(p.size,Math.floor((b.top-8)*2),Math.floor(b.width*.55));
+      const width=this.size=this.inMotion||this.parked?this.freeSize():Math.min(p.size,Math.floor((b.top-8)*2),Math.floor(b.width*.55));
       const s=width/ShilingPet.width,w=c.w*s,h=c.h*s;
       const mid=b.left+b.width/2;
-      // Leave a clear centre for progress pills. Small viewports always reserve
-      // the outer corners and avoid every pixel of the editable field.
-      const end=Math.min(56,b.width*.095);
-      const centerGap=this.drag?.active?0:Math.min(120,b.width*.15);
-      let center=b.left+b.width*p.side/100+this.offset;
-      if(!this.drag?.active)center=p.side<50?Math.min(center,mid-centerGap-w/2):Math.max(center,mid+centerGap+w/2);
-      center=clamp(center,b.left+end+w/2,b.right-end-w/2);
-      const left=this.left=Math.round(center+s*(c.x-ShilingPet.width/2));
-      const top=this.top=Math.floor(b.top-3-(Math.max(c.y+c.h,149)-c.y)*s);
-      if(this.covered(left,top,w,h)||top<0||left<0||left+w>innerWidth){
+      const ox=s*(c.x-ShilingPet.width/2),oy=s*(c.y-149);
+      let left:number,top:number,transform="";
+      if(this.inMotion){
+        const [x,y,sx,sy,tilt]=this.pose;
+        const angle=Math.abs(tilt)*Math.PI/180,cs=Math.cos(angle),sn=Math.sin(angle);
+        const padX=((w*cs+h*sn)*sx-w)/2,padY=((h*cs+w*sn)*sy-h)/2;
+        left=clamp(x+ox,padX,innerWidth-w-padX);
+        top=clamp(y+oy,padY,innerHeight-h-padY);
+        transform=" scale("+sx+","+sy+") rotate("+tilt+"deg)";
+      }else if(this.parked){
+        const spot=this.restSpot(b,Math.round(innerWidth*this.parked.x+ox+this.offset),Math.round(innerHeight*this.parked.y+oy),w,h);
+        if(!spot){this.home.style.display=this.note.style.display="none";this.dismiss();return;}
+        [left,top]=spot;
+      }else{
+        const end=Math.min(56,b.width*.095),gap=Math.min(120,b.width*.15);
+        let center=b.left+b.width*p.side/100+this.offset;
+        center=p.side<50?Math.min(center,mid-gap-w/2):Math.max(center,mid+gap+w/2);
+        center=clamp(center,b.left+end+w/2,b.right-end-w/2);
+        left=Math.round(center+ox);
+        top=Math.floor(b.top-3-(Math.max(c.y+c.h,149)-c.y)*s);
+      }
+      this.left=left;this.top=top;
+      const center=this.feet.x=left-ox;
+      this.feet.y=top-oy;
+      const covered=this.covered(left,top,w,h);
+      if(!this.inMotion&&(covered||top<0||left<0||left+w>innerWidth)){
         this.home.style.display=this.note.style.display="none";
         this.dismiss();return;
       }
       const host=this.home.style;
       host.display="block";host.width=w+"px";host.height=h+"px";
-      host.transform="translate3d("+left+"px,"+top+"px,0)";host.left="0";host.top="0";
+      // Keep capture while crossing a popover. Never steal editor clicks in flight.
+      host.opacity=covered?"0":"1";
+      host.pointerEvents=covered||this.inMotion&&this.overlaps(b,left,top,w,h)?"none":"auto";
+      host.transform="translate3d("+left+"px,"+top+"px,0)"+transform;host.left="0";host.top="0";
       this.actor.draw(width,this.motion);
-      if(performance.now()<this.messageEnd&&!this.drag&&this.menu.style.display==="none"){
+      if(performance.now()<this.messageEnd&&!this.drag&&!this.inMotion&&this.menu.style.display==="none"){
         const note=this.note.style;
         note.display="block";note.left="0";note.top="0";note.width="max-content";
         const bw=this.note.offsetWidth,bh=this.note.offsetHeight;
@@ -309,14 +410,14 @@ namespace Shiling {
         if(y<6){
           y=6;x=center<innerWidth/2?left+w+5:left-bw-5;
         }
-        if(x<5||x+bw>innerWidth-5||y+bh>b.top-2||this.covered(x,y,bw,bh))note.display="none";
+        if(x<5||x+bw>innerWidth-5||y+bh>innerHeight||this.overlaps(b,x,y,bw,bh)||this.covered(x,y,bw,bh))note.display="none";
         else note.transform="translate("+Math.round(x)+"px,"+Math.round(y)+"px)";
       }else this.note.style.display="none";
     }
     private advance=()=>{
       this.animation=0;if(!this.visible)return;
       const t=performance.now(),p=this.options;
-      if(this.menu.style.display==="none"&&!this.drag){
+      if(this.menu.style.display==="none"&&!this.drag&&!this.inMotion){
         if(this.until&&t>=this.until)this.play(p.sleep?"sleep":"idle");
         if(this.messageEnd&&t>=this.messageEnd){this.messageEnd=0;this.note.style.display="none";}
         if(this.wander){
@@ -359,9 +460,14 @@ namespace Shiling {
         this.hiddenSince=0;
       }
       this.place();this.run();
+      if(this.inMotion)this.requestMotion();
     }
     hide(){
       this.dismiss();
+      clearTimeout(this.pointerTimer);
+      if(this.drag)this.cancelDrag();
+      cancelAnimationFrame(this.motionFrame);this.motionFrame=0;
+      if(!this.options.enabled)this.inMotion=false;
       this.rect=null;this.visible=false;
       this.note.style.display=this.home.style.display="none";
       clearTimeout(this.animation);this.animation=0;

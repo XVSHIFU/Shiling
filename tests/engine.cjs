@@ -1,7 +1,7 @@
 const fs = require("node:fs"), assert=require("node:assert/strict");
 const bytes=fs.readFileSync(process.argv[2]||"tmp/scene.wasm");
 const catalog=JSON.parse(fs.readFileSync("build/catalog/catalog.json","utf8"));
-let api=new WebAssembly.Instance(new WebAssembly.Module(bytes),{env:{sinf:Math.sin,sqrtf:Math.sqrt}}).exports;
+let api=new WebAssembly.Instance(new WebAssembly.Module(bytes),{env:{sinf:Math.sin,sqrtf:Math.sqrt,expf:Math.exp}}).exports;
 if(process.argv[3]){
     require("node:vm").runInThisContext(fs.readFileSync(process.argv[3],"utf8"));
     api=globalThis.ShilingScene();
@@ -93,3 +93,49 @@ for (const [year,days] of Object.entries(catalog.dates)){
    assert(sorted.every((d,i)=>d>=(Math.floor(i/2)+1)*100+1 && d<(Math.floor(i/2)+1)*100+32 && (!i||d>sorted[i-1])),year);
 }
 console.log(total+" valid motion frames, largest command list "+peak+" / 65536");
+
+// Exercise both the wasm module and the JS actually shipped to the browser.
+const pose=new Float32Array(api.memory.buffer,api.sh_pose(),5);
+function step(t,animate=1){
+    const mode=api.sh_step(t,-260,20,380,580,animate);
+    assert.ok(pose.every(Number.isFinite));
+    assert.ok(pose[0]>=-260&&pose[0]<=380&&pose[1]>=20&&pose[1]<=580);
+    return mode;
+}
+for(const hz of [30,60,120,144]){
+    api.sh_grab(35,200,20,183,0);
+    for(let i=1;i<=10;i++){api.sh_pull(20+18*i,183-12*i,i*10);step(i*10);}
+    assert.ok(pose[0]>35&&pose[0]<215,"spring follows without a snap");
+    api.sh_drop(101,1);
+    let last=pose.slice(),vx=0,vy=0,turns=0,ups=0,roof=false,squash=false,done=false;
+    for(let i=1;i<hz*16;i++){
+        const mode=step(101+i*1000/hz);
+        const dx=pose[0]-last[0],dy=pose[1]-last[1];
+        if(dx*vx<0)turns++;
+        if(dy<0&&vy>0)ups++;
+        if(dy>0&&vy<0&&last[1]<65)roof=true;
+        if(pose[2]<.95||pose[3]<.95)squash=true;
+        if(dx)vx=dx;if(dy)vy=dy;
+        last=pose.slice();
+        if(mode===0){done=true;break;}
+        assert.equal(mode,3);
+    }
+    assert.ok(turns>=2&&ups>=2&&roof&&squash&&done,"four walls and damping at "+hz+" Hz");
+    assert.equal(pose[1],580);
+    step(40000);assert.deepEqual(last,pose,"rest has no drift");
+}
+for(const [speed,wait,animate] of [[.1,0,1],[3,170,1],[3,0,0]]){
+    api.sh_grab(-20,100,-34,84,1000);
+    for(let i=1;i<=6;i++){api.sh_pull(-34+speed*i*15,84+i,1000+i*15);step(1000+i*15,animate);}
+    api.sh_drop(1090+wait,animate);
+    for(let j=1;j<50;j++)assert.notEqual(step(1090+wait+16*j,animate),3);
+    assert.equal(pose[0],-20+speed*90);assert.equal(pose[1],106);
+}
+api.sh_grab(200,90,200,90,1);api.sh_pull(300,100,50);api.sh_drop(51,1);
+assert.equal(step(71),3);
+const caught=pose.slice(0,2);
+api.sh_grab(...caught,...caught,71);step(85);
+assert.deepEqual(pose.slice(0,2),caught);
+api.sh_drop(86,1);assert.equal(step(102),0);
+assert.deepEqual(pose.slice(0,2),caught);
+console.log("Companion spring, release, impacts, re-grab, reduced motion and rest OK");

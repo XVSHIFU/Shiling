@@ -2,8 +2,8 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath (Split-Path -LiteralPath $PSScriptRoot)
 $base=(Resolve-Path -LiteralPath $(if($Preview){'build\desktop\preview'}else{'build\desktop\stage'})).Path
-$version=if($Preview){'0.0.0'}else{'1.0.0'}
-$title=if($Preview){'时令-伙伴一体版-开发预览'}else{"Shiling-v$version-Windows-x64"}
+$version=if($Preview){'0.0.0'}else{'1.0.1'}
+$title=if($Preview){'时令-小鲸弹跳-开发预览'}else{"Shiling-v$version-Windows-x64"}
 if($Staging -and !$Preview){throw 'Only development previews may be staged.'}
 $folder=if($Staging){Join-Path 'tmp' ('preview-'+[guid]::NewGuid().ToString('N').Substring(0,8))}else{'dist'}
 $dest=Join-Path $folder $title

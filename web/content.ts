@@ -29,7 +29,7 @@
   const engine=new Shiling.Painter(layer);
   const events=new AbortController();
   Shiling.grantFrames(shadow,events.signal);
-  const buddy=new Shiling.WebBuddy(shadow,events.signal);
+  const buddy=new Shiling.WebBuddy(shadow,events.signal,engine.physics);
   let buddyOn=false;
   const observe=new ResizeObserver(()=>plan(true));
   function usable(node:HTMLElement){
@@ -108,7 +108,10 @@
       const floating=s.position==="absolute"||s.position==="fixed"||s.position==="sticky";
       if(!named&&!floating&&!(s.position==="relative"&&Number(s.zIndex)>0)&&n.tagName!=="IFRAME")return;
       const r=n.getBoundingClientRect();
-      if(r.width<12||r.height<8||r.left>=x0+w||r.right<=x0||r.bottom<=(buddyOn?b.top-280:y0)||r.top>=y0+h)return;
+      if(r.width<12||r.height<8)return;
+      const offRim=r.left>=x0+w||r.right<=x0||r.bottom<=y0||r.top>=y0+h;
+      const aboveRim=r.left<x0+w&&r.right>x0&&r.bottom>b.top-280&&r.top<b.top;
+      if(offRim&&!(buddyOn&&(hint||aboveRim)))return;
       if(!named){
         if(r.width>=innerWidth*.98&&r.height>=innerHeight*.96)return;
         // Ignore the composer's own buttons, glow, background and tool strips.
@@ -121,7 +124,7 @@
       if(r.width>=innerWidth*.98&&r.height>=innerHeight*.96&&s.pointerEvents==="none"&&s.backgroundColor==="rgba(0, 0, 0, 0)")return;
       next.add(n);
       if(buddyOn)blockers.push(r);
-      if(r.bottom<=y0)return;
+      if(offRim)return;
       holes.push([Math.max(0,Math.floor(r.left-x0-2)),Math.max(0,Math.floor(r.top-y0-2)),
         Math.min(w,Math.ceil(r.right-x0+2)),Math.min(h,Math.ceil(r.bottom-y0+2))]);
     }
