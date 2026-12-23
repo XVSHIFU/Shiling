@@ -1,0 +1,10 @@
+{
+  "name": "shiling-build",
+  "private": true,
+  "description": "Local development tools for Shiling. No runtime package installation.",
+  "devDependencies": {
+    "binaryen": "132.0.0",
+    "lunar-javascript": "1.7.9",
+    "typescript": "5.8.3"
+  }
+}

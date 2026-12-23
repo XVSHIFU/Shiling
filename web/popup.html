@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>时令 · 输入框动效</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="shared.js"></script>
+  <script defer src="common.js"></script>
+  <script defer src="paint.js"></script>
+  <script defer src="buddy.js"></script>
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header><img width="24" height="24" src="mark48.png" alt=""><strong>时令</strong>
+    <label class="toggle">网页动效<input id="power" type="checkbox" role="switch"></label>
+  </header>
+  <div class="scene">
+    <div class="legend"><b id="name"></b><span id="season"></span></div>
+    <div class="example"><canvas aria-hidden="true"></canvas>
+      <select id="theme" aria-label="当前主题"></select>
+    </div>
+  </div>
+  <div class="scene" id="buddyPreview" hidden>
+    <span id="hello">我在这儿，慢慢来。</span>
+    <div id="sample"></div>
+  </div>
+  <nav aria-label="扩展设置"><button aria-pressed="true" data-tab="sites">网站</button><button aria-pressed="false" data-tab="motion">动效</button><button aria-pressed="false" data-tab="life">窗沿</button><button aria-pressed="false" data-tab="buddy">伙伴</button></nav>
+  <main>
+    <section id="buddy" hidden>
+      <div class="row"><label for="petOn">显示小鲸</label><input id="petOn" type="checkbox" role="switch">
+        <button id="useStyle" hidden title="套用桌面小鲸的大小、气泡字号和停留侧">套用桌面</button>
+        <button id="petSleep">休息</button></div>
+      <div class="row"><label for="petSize">伙伴大小</label><select id="petSize"></select>
+        <label for="petFont">字号</label><select id="petFont"></select></div>
+      <div class="row"><label for="petSide">停在</label><select id="petSide"><option value="19">左侧</option><option value="81">右侧</option></select>
+        <label><input id="petRoam" type="checkbox">漫游</label><label><input id="petVoice" type="checkbox">说话</label></div>
+      <div class="row"><label for="petAct">预览动作</label><select id="petAct"></select><button id="tryAct">播放</button></div>
+      <div class="row pairing"><span id="chatState">未连接桌面</span><button id="chat">连接桌面</button></div>
+      <p id="buddyHelp" role="status">点击互动，拖动换位置。右键选动作，双击打开时令对话。密钥只保存在桌面端。</p>
+      <a href="credits.txt" target="_blank" rel="noopener">dsh-pet · 角色来源与许可</a>
+    </section>
+    <section id="life" hidden>
+      <div class="row"><label for="visitors">季节小动物</label><input id="visitors" type="checkbox" role="switch">
+        <button id="replay">演一段</button></div>
+      <div class="row"><label for="pasture">窗沿牧场</label><input id="pasture" type="checkbox" role="switch">
+        <button id="feed">喂小兔</button></div>
+      <div class="row">
+        <label for="crop">作物</label>
+        <select id="crop"><option>胡萝卜</option><option>小萝卜</option><option>向日葵</option></select>
+        <button id="plant">播种</button>
+      </div>
+      <div class="row"><label for="prop">布置</label><select id="prop"><option>木屋</option><option>风车</option><option>果树</option><option>草地</option></select>
+        <label><input id="reverse" type="checkbox">左右对调</label></div>
+      <p id="grow" role="status"></p>
+      <div class="row pairing"><span id="linkLabel">共享桌面牧场</span>
+        <button id="copyId" title="复制本扩展的 ID，粘贴到时令桌面端的窗沿牧场页">复制 ID</button>
+        <button id="link">连接</button></div>
+      <p id="linkHelp">在桌面端「窗沿牧场」里允许此 ID，再点连接。网页原来的田会保留。</p>
+    </section>
+    <section id="sites">
+      <div id="list"></div>
+      <p>按网站单独授权。首次开启后，如未出现动效，刷新对应网页即可。</p>
+    </section>
+    <section id="motion" hidden>
+      <div id="parameters"></div>
+      <div class="row">
+        <label for="fps">帧率</label>
+        <select id="fps">
+          <option value="0">静态</option><option value="15">15 帧</option><option value="30">30 帧</option><option value="60">60 帧</option>
+        </select>
+        <label for="color">配色</label>
+        <input id="color" type="color" aria-label="自选颜色">
+        <button id="resetColor">原色</button>
+      </div>
+      <div class="row more">
+        <label><input type="checkbox" id="interactive">互动</label>
+        <label><input type="checkbox" id="corners">边角</label>
+        <label><input type="checkbox" id="holidays">节日优先</label>
+      </div>
+      <p id="reduced" hidden>系统已开启减弱动态效果，当前显示静态装饰。</p>
+    </section>
+  </main>
+  <footer>
+    <input type="file" id="file" accept=".json" hidden>
+    <button id="import">导入主题</button>
+    <button id="export">导出主题</button>
+    <button id="reset">恢复默认</button>
+  </footer>
+  <output id="info" role="status" hidden></output>
+</body></html>

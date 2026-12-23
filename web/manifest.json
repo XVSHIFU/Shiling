@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "时令 · 输入框动效",
+  "version": "0.0.0",
+  "version_name": "开发预览",
+  "description": "让雪花、落樱、流萤和节气停在输入框边缘。支持 ChatGPT、Gemini、Claude 和 DeepSeek，可按站点开启。",
+  "minimum_chrome_version": "109",
+  "icons": { "16":"mark16.png", "32":"mark32.png", "48":"mark48.png", "128":"mark128.png" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "时令",
+    "default_icon": { "16":"mark16.png", "32":"mark32.png", "48":"mark48.png" }
+  },
+  "permissions": ["scripting", "storage"],
+  "optional_permissions": ["nativeMessaging"],
+  "optional_host_permissions": [
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*",
+    "https://claude.ai/*",
+    "https://chat.deepseek.com/*"
+  ],
+  "background": {"service_worker":"worker.js"},
+  "web_accessible_resources": [{
+    "resources":["sprites/*.png","native.html"],
+    "matches":["https://chatgpt.com/*","https://gemini.google.com/*","https://claude.ai/*","https://chat.deepseek.com/*"]
+  }],
+  "content_security_policy": {
+    "extension_pages":"script-src 'self'; object-src 'none'; connect-src 'none'; img-src 'self'; style-src 'self'"
+  }
+}

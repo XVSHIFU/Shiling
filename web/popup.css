@@ -1,0 +1,100 @@
+:root {
+  color-scheme: light dark;
+  --bg:#fbfcfe; --paper:#fff; --ink:#171a21; --muted:#5c6678;
+  --accent:#1a63db; --link:#1a56bb; --line:#e2e5ec; --rail:#eef1f7; --dim:#8492ab;
+}
+@media (prefers-color-scheme: dark){
+  :root {
+    --bg:#0b0e14; --paper:#151a24; --ink:#e6ecf5; --muted:#9daac1;
+    --accent:#5ea2ff; --link:#8cbbff; --line:#303846; --rail:#07090d; --dim:#60728c;
+  }
+}
+*{box-sizing:border-box}
+body {
+  font:13px/1.5 "Segoe UI Variable Text","Microsoft YaHei UI",sans-serif;
+  width:362px; margin:0; padding:0 16px; background:var(--bg); color:var(--ink);
+}
+header,label,.row,footer,nav,.legend{display:flex;align-items:center}
+header{height:49px;gap:8px}
+strong{font-size:17px;font-weight:650}
+label{gap:6px;cursor:pointer}
+header label{margin-left:auto;gap:9px;color:var(--muted)}
+button,select,input{font:inherit;color:inherit;accent-color:var(--accent);cursor:pointer;margin:0}
+button{border:0;border-radius:6px;padding:6px 9px;background:transparent;color:var(--link)}
+button:hover,select:hover{background:var(--rail)}
+button:active{box-shadow:inset 0 0 0 1px var(--accent)}
+button:disabled,select:disabled{opacity:.56;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[role=switch]{
+  flex:none;appearance:none;border:0;width:34px;height:19px;padding:3px;
+  border-radius:10px;background:var(--dim);
+}
+[role=switch]::after{
+  content:"";display:block;width:13px;height:13px;background:#fff;border-radius:50%;
+}
+[role=switch]:checked{background:var(--accent)}
+[role=switch]:checked::after{transform:translateX(15px)}
+@media(prefers-reduced-motion:no-preference){
+  [role=switch]::after{transition:transform 140ms ease-out}
+  [role=switch]{transition:background-color 140ms}
+}
+.scene {
+  height:136px;border-radius:12px;position:relative;isolation:isolate;overflow:hidden;
+  background:var(--paper) center top/cover no-repeat;
+}
+.legend{position:relative;z-index:1;gap:7px;padding:12px 17px;width:fit-content;pointer-events:none}
+.legend b{font:600 24px/1.35 "STZhongsong","SimSun","Microsoft YaHei",serif}
+#season{background:#b64836;color:white;padding:0 3px;border-radius:3px;font-size:11px}
+.example{position:absolute;inset:auto 21px 17px;height:37px;border-radius:15px;background:var(--paper);box-shadow:0 3px 12px #17383c26}
+.example canvas {position:absolute;top:-110px;left:-12px;pointer-events:none;z-index:1;mask-image:linear-gradient(transparent 28%,#000 49%)}
+select{background:var(--paper);height:30px;border:1px solid var(--line);padding:1px 8px;border-radius:7px;max-width:118px}
+.example select{background:transparent;border:none;width:calc(100% - 20px);margin:3px 10px;height:31px;max-width:none}
+option,optgroup{background:var(--paper);color:var(--ink)}
+nav{margin:10px 0 9px;padding:3px;border-radius:9px;background:var(--rail)}
+nav button{flex:1;height:30px;padding:0;color:var(--muted)}
+nav button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 3px #14283518;color:var(--link);font-weight:600}
+#list,#motion,#life,#buddy{border-radius:10px;padding:0 13px;background:var(--paper);border:1px solid var(--line)}
+#buddy{padding-bottom:8px}
+#life .row{justify-content:space-between;min-height:40px}
+#life .row>label:first-child{margin-right:auto}
+#life button{min-width:68px;background:var(--rail);font-weight:600}
+#life button:hover{color:var(--paper);background:var(--link)}
+#life p{margin:4px 0 8px}
+#life .pairing{border-top:1px solid var(--line);gap:6px}
+#linkLabel{margin-right:auto}
+#linkHelp{overflow-wrap:anywhere}
+#linkHelp.warning{color:var(--link);font-weight:600}
+#buddyPreview{display:flex;align-items:center;justify-content:center;gap:12px;background-position:center bottom}
+#hello{padding:7px 12px;max-width:188px;min-width:0;text-wrap:balance;background:white;color:#172740;box-shadow:0 2px 11px #1329421d;border:1px solid #d9e1f0;border-radius:12px}
+@media(prefers-color-scheme:dark){
+  #hello{background:#1c273d;border-color:#495b7c;color:#f1f6ff}
+}
+#sample{flex:none;display:grid;place-items:center}
+#buddy .row{min-height:42px;gap:9px;justify-content:space-between}
+#buddy .row>label:first-child{margin-right:auto}
+#buddy button{background:var(--rail);min-width:68px;font-weight:600}
+#buddy button:hover,#buddy #chat{background:var(--link);color:var(--paper)}
+#buddy p{margin:6px 0}
+#buddy a{font-size:12px;color:var(--muted);text-underline-offset:3px}
+#petAct{max-width:140px}
+#petSize,#petFont{padding:0 3px}
+header::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,#4285f4,#7c3aed,#ea4335,#fbbc04,#34a853,#06b6d4)}
+.row{gap:12px;min-height:48px}
+.row+.row{border-top:1px solid var(--line)}
+.site label{font:600 14px "Segoe UI",sans-serif;flex:1;min-height:42px;gap:9px}
+.site select{font-size:12px;width:108px}
+.site i{height:9px;width:9px;display:inline-block;border:2px solid var(--site);border-radius:50%}
+.site:has(:checked) i{background:var(--site)}
+p{font-size:12px;line-height:1.65;color:var(--muted);margin:10px 3px 5px}
+.slider{min-height:37px;gap:8px}
+.slider input{width:100%;min-width:0;flex:1}
+.slider label{width:44px}
+.slider span{width:37px;text-align:right;font-variant-numeric:tabular-nums;color:var(--link)}
+#fps{margin-right:auto}
+#color{padding:1px;border:0;width:26px;height:26px;background:none}
+.more{min-height:41px;justify-content:space-between}
+footer {margin:0 -5px;gap:2px;height:45px}
+footer button:last-child{margin-left:auto;color:var(--muted)}
+output{position:fixed;z-index:5;max-width:90%;left:50%;bottom:45px;transform:translateX(-50%);text-align:center;
+  background:#203c3e;color:#fff;border-radius:8px;padding:8px 14px;width:max-content;pointer-events:none}
+[hidden]{display:none!important}

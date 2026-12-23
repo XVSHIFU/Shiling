@@ -1,0 +1,17 @@
+codex|Codex|ChatGPT.exe,Codex.exe|20|1
+dsh|DeepSeek Harness|DeepSeek Harness.exe,dsh-desk.exe|18|1
+zcode|ZCode|ZCode.exe|16|1
+qwen|千问办公|QwenWorkCN.exe,QwenWork.exe|18|1
+doubao|豆包工作|DoubaoWork.exe|21|1
+buddy|WorkBuddy|WorkBuddy-app.exe,WorkBuddy.exe,WorkBuddyAI.exe,WorkBuddyAI-app.exe|18|1
+agy|Antigravity|Antigravity.exe|16|0
+claude|Claude 桌面版|Claude.exe|17|0
+pidesk|Pi Desktop|PI-Desktop.exe|14|0
+custom1|自选应用 1||18|0
+custom2|自选应用 2||18|0
+custom3|自选应用 3||18|0
+custom4|自选应用 4||18|0
+custom5|自选应用 5||18|0
+custom6|自选应用 6||18|0
+custom7|自选应用 7||18|0
+custom8|自选应用 8||18|0

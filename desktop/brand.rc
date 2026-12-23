@@ -1,0 +1,43 @@
+#pragma code_page(65001)
+#include <winver.h>
+
+#ifdef STABLE
+#define FILE_VER 1,0,0,0
+#define TEXT_VER "1.0.0"
+#define FILE_FLAGS 0x0L
+#else
+#define FILE_VER 0,0,0,0
+#define TEXT_VER "0.0.0-dev"
+#define FILE_FLAGS 0x02L
+#endif
+#ifdef LIBRARY
+#define DESC "时令 · 预览绘制"
+#define TYPE VFT_DLL
+#else
+#define TYPE VFT_APP
+#define DESC "时令 · 输入框动效"
+101 ICON "build\\catalog\\Shiling.ico"
+#endif
+1 VERSIONINFO
+FILEVERSION FILE_VER
+PRODUCTVERSION FILE_VER
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS FILE_FLAGS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE TYPE
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080404B0"
+    BEGIN
+      VALUE "FileDescription", DESC
+      VALUE "FileVersion", TEXT_VER
+      VALUE "ProductName", "时令"
+      VALUE "ProductVersion", TEXT_VER
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x804, 1200
+  END
+END

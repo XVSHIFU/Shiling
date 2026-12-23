@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>时令 · 窗沿小剧场</title>
+<link rel="icon" href="[[mark]]">
+<style>
+:root{color-scheme:light;--page:#fafbfd;--paper:#fff;--ink:#171f2d;--sub:#526076;--line:#dce2eb;--active:#155ccf;--focus:#4086ed;--control:#fdfefecf;--soft:#eff3fa;--glow-a:#cadffd99;--glow-b:#f9cab259}
+:root[data-night]{color-scheme:dark;--page:#0c1017;--paper:#19202b;--ink:#ebf2ff;--sub:#aabbd3;--line:#303d52;--active:#91baff;--focus:#8ac0ff;--control:#192434dc;--soft:#202d41;--glow-a:#17366b66;--glow-b:#72346633}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 55% 580px at 15% -10%,var(--glow-a),transparent),radial-gradient(ellipse 47% 400px at 95% 0%,var(--glow-b),transparent),var(--page);color:var(--ink);font:15px/1.58 "Segoe UI Variable","PingFang SC","Microsoft YaHei UI",sans-serif;min-height:100vh}
+button,textarea,input,select{font:inherit;color:inherit}
+button,select{border:1px solid transparent;appearance:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;border-radius:9px;line-height:1.35}
+button:hover,select:hover{background:var(--soft)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+input{accent-color:var(--active);cursor:pointer;margin:0}
+input[type=range]{width:128px;height:20px}
+input[type=checkbox]{width:16px;height:16px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none;vertical-align:middle}
+[hidden]{display:none!important}
+main{width:min(1050px,100% - 52px);padding:clamp(22px,4.6vh,57px) 0 24px;margin:auto}
+header,.brand,.tools,.play,.switches,.meta,.stage-line,footer,nav,.field-tools{display:flex;align-items:center}
+header{justify-content:space-between;gap:16px;margin-bottom:21px}
+.brand{gap:12px;line-height:1}
+.brand img{width:37px;height:37px}
+.brand b{font-size:24px;letter-spacing:.06em}
+h1{font-size:15px;color:var(--sub);font-weight:500;border-left:1px solid var(--line);padding:2px 0 2px 16px;margin:0 0 0 3px}
+.tools{gap:5px}
+.tools button{background:var(--control);border:1px solid var(--line);font-size:14px}
+.tools button:hover{border-color:var(--focus)}
+.tools #play{color:#fff;background:#185ecb;border-color:transparent;font-weight:550;padding-inline:16px}
+.tools #play:hover{background:#104db2}
+#pause,#mode{padding:9px}
+.scene{height:clamp(368px,39vw,416px);position:relative;background:var(--paper) center top/cover no-repeat;overflow:hidden;border-radius:23px;box-shadow:inset 0 0 0 1px #19374e0c,0 14px 46px -34px #131a303d;isolation:isolate}
+.title{position:absolute;left:5%;top:10.2%;z-index:1;pointer-events:none}
+.scene.plain{background-image:none!important;background-color:var(--page);box-shadow:inset 0 0 0 1px var(--line)}
+.scene.plain #field canvas{mask-image:none}
+h2{font:600 clamp(36px,4vw,49px)/1.24 STZhongsong,"Songti SC","SimSun",serif;color:#132d37;letter-spacing:.06em;margin:0}
+[data-night] h2{color:#f4f7ff}
+#description{margin:11px 0 0;color:#344f5b;font-size:15px}
+[data-night] #description{color:#d3e0ee}
+#stamp{background:#b94935;color:white;padding:2px 5px;font-size:13px;border-radius:5px;align-self:flex-start;margin:7px 0 0 9px}
+#season{margin:8px 0 0 16px;font-size:14px;color:#304958}
+[data-night] #season{color:#e4edfe}
+#field{position:absolute;bottom:13%;width:min(var(--size,82%),100% - 44px);left:50%;transform:translateX(-50%);background:var(--paper);border:1px solid var(--line);border-radius:23px;box-shadow:0 10px 22px -8px #081b3033}
+#field:focus-within{border-color:var(--focus)}
+#field canvas{position:absolute;top:-111px;left:-13px;pointer-events:none;mask-image:linear-gradient(transparent 0%,black 25%)}
+textarea{width:100%;height:65px;display:block;padding:14px 20px 0;resize:none;background:none;border:0;outline:none;line-height:1.6;font-size:16px}
+textarea::placeholder{color:var(--sub);opacity:.84}
+.field-tools{padding:4px 14px 11px;justify-content:space-between;gap:5px}
+.field-tools button{font-size:13px;color:var(--sub);padding:6px 9px}
+.field-tools #feed{color:var(--active)}
+label{display:flex;align-items:center;gap:9px;cursor:pointer}
+select{background:var(--paper);border-color:var(--line);padding:6px 30px 6px 10px;font-size:14px;max-width:160px}
+.select{position:relative;display:inline-flex;align-items:center}
+.select svg{position:absolute;right:9px;width:14px;pointer-events:none;color:var(--sub)}
+.field-tools select{padding-block:4px;padding-left:6px;border-color:transparent;color:var(--active)}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:20px 0 12px}
+nav button{gap:0;padding:0;border:1px solid var(--line);background:var(--paper);border-radius:14px;overflow:hidden;display:block;text-align:left}
+nav button[aria-pressed=true]{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus);color:var(--active)}
+nav button:hover{border-color:var(--focus)}
+nav button .sample{height:85px;overflow:hidden;position:relative;background:var(--soft) center top/cover no-repeat}
+.sample div{position:absolute;inset:auto 12px -24px;height:45px;border-radius:13px;background:var(--paper)}
+.sample canvas{position:absolute;top:-110px;left:-12px;pointer-events:none}
+nav b{display:block;padding:11px 14px 4px;font-weight:600;font-size:15px;letter-spacing:.025em}
+nav small{display:block;padding:0 14px 12px;font-size:12px;color:var(--sub)}
+#holidays{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));row-gap:3px;color:var(--sub);padding:2px 0 9px;border-bottom:1px solid var(--line)}
+#holidays button{font-size:14px;white-space:nowrap;padding:6px 0;min-height:34px}
+#holidays [aria-pressed=true]{background:var(--soft);box-shadow:inset 0 -2px var(--focus);color:var(--active);font-weight:600}
+.switches,.stage-line{gap:18px 26px;padding:15px 0;flex-wrap:wrap;font-size:14px}
+.switches{color:var(--sub)}
+.stage-line{border-bottom:1px solid var(--line)}
+#phase{display:flex;gap:4px}
+#phase button{padding:6px 11px;font-size:13px;color:var(--sub)}
+#phase [aria-pressed=true]{color:var(--active);background:var(--soft)}
+output{font-variant-numeric:tabular-nums;min-width:3.4em}
+#visits,#flip{margin-left:auto}
+footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:14px 0;justify-content:space-between;gap:20px}
+#note{font-variant-numeric:tabular-nums}
+@media(max-width:850px){main{width:calc(100% - 32px)}nav{gap:8px}nav .sample div{inset-inline:8px}nav b{padding:10px 7px;font-size:14px;text-align:center}nav small{display:none}.switches,.stage-line{gap:15px}#visits,#flip{margin:0}input[type=range]{width:104px}.scene{height:355px}#description{font-size:14px}.field-tools{padding-inline:10px}footer{flex-wrap:wrap}}
+@media(max-width:610px){.brand{gap:7px}.brand b{font-size:20px}.brand img{width:29px;height:29px}.tools #play{padding:8px 11px}.tools{gap:4px}#pause,#mode{padding:8px}h1{display:none}main{width:calc(100% - 22px);padding-top:18px}header{margin-bottom:15px;padding-inline:3px}.scene{height:329px;border-radius:17px}.title{left:7%;top:9%}#description{font-size:13px}#stamp{margin-left:6px}#field{bottom:12%;width:calc(100% - 42px)}.switches,.stage-line{padding-inline:5px;gap:14px 18px}.switches{font-size:13px}.switches label:first-child{display:none}nav{margin:15px 0 5px;display:flex;gap:4px;justify-content:space-between}nav button{flex:auto;border-radius:8px}nav b{font-size:13px;padding:10px 2px}nav .sample{display:none}#phase{order:-1;width:100%;justify-content:space-between}#phase button{padding:7px 8px}.stage-line select{font-size:13px}.stage-line{font-size:13px}textarea{font-size:14px;padding-inline:15px}.field-tools .select{max-width:49%}.field-tools select{max-width:100%}#note{display:none}footer{padding:14px 5px}.tools button{font-size:13px}.tools svg{width:16px;height:16px}.stage-line label{gap:5px}}
+@media(max-width:795px){#holidays{grid-template-columns:repeat(6,minmax(0,1fr))}#holidays button{font-size:13px}}
+@media(max-width:410px){#holidays{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:364px){
+ nav b{display:none}nav small{display:block;text-align:center;padding:9px 4px;font-size:13px;color:inherit}
+ .stage-line{gap:11px}#phase button{padding:7px 6px}
+ h2{font-size:31px}
+}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<symbol id="repeat" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.4 7M3 4v6h6"/><path d="M10 8l6 4-6 4z"/></symbol>
+<symbol id="halt" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" stroke-width="3"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11 1.5 1.5m0-14L17.5 6.5m-11 11L5 19"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="bin" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/></symbol>
+</svg>
+<main>
+<header>
+ <div class="brand"><img alt="" src="[[mark]]"><b>时令</b><h1>窗沿小剧场</h1></div>
+ <div class="tools">
+  <button id="play"><svg aria-hidden="true"><use href="#repeat"/></svg><span>演一段</span></button>
+  <button id="pause" aria-label="暂停" title="暂停"><svg><use href="#halt"/></svg></button>
+  <button id="mode" aria-label="切换到夜景" title="切换到夜景"><svg><use href="#moon"/></svg></button>
+ </div>
+</header>
+<section id="stage" class="scene" aria-label="输入框预览">
+ <div class="title"><div class="meta"><h2 id="name"></h2><span id="stamp"></span><span id="season"></span></div>
+ <p id="description"></p></div>
+ <div id="field">
+  <canvas id="canvas" aria-hidden="true"></canvas>
+  <textarea aria-label="试写" placeholder="在这里试写，只作预览" rows="2" autocomplete="off" spellcheck="false"></textarea>
+  <div class="field-tools">
+   <span class="select"><select id="all" aria-label="全部主题"></select><svg><use href="#down"/></svg></span>
+   <button id="feed" hidden>喂小兔</button>
+   <button id="erase" title="清空试写" aria-label="清空试写"><svg><use href="#bin"/></svg></button>
+  </div>
+ </div>
+</section>
+<nav aria-label="代表场景"></nav>
+<div role="group" id="holidays" aria-label="节日小景"></div>
+<section id="farm" class="stage-line" aria-label="试种" hidden>
+ <label>试种<span class="select"><select id="crop"><option>胡萝卜</option><option>小萝卜</option><option selected>向日葵</option></select><svg><use href="#down"/></svg></span></label>
+ <div id="phase" aria-label="模拟生长时间"><button>播种</button><button>半小时</button><button>6 小时</button><button>24 小时</button></div>
+ <label>布置<span class="select"><select id="prop"><option>木屋</option><option selected>风车</option><option>果树</option><option>草地</option></select><svg><use href="#down"/></svg></span></label>
+ <label id="flip"><input type="checkbox" id="reverse">左右对调</label>
+</section>
+<div class="switches">
+ <label>输入框宽度<input type="range" id="width" min="50" max="94" value="82"><output id="pixels"></output></label>
+ <label>动效强度<input type="range" id="strength" min="25" max="160" value="100" step="5"><output id="level">100%</output></label>
+ <label id="visits"><input type="checkbox" id="visitors" checked>季节小动物</label>
+ <label><input type="checkbox" id="edges" checked>边角</label>
+ <label title="真实应用里只显示输入框周围的装饰"><input type="checkbox" id="backdrop" checked>山水背景</label>
+</div>
+<footer><span id="privacy">离线试写，文字不会发送或保存。</span><span id="note"></span></footer>
+</main>
+<script>[[source]]</script>
+<script>
+"use strict";
+const views=[[views]], $=s=>document.querySelector(s);
+const catalog=ShilingCatalog.themes;
+const scenes=[
+  [27,"山雀抖雪","初雪","冬日雪檐",false],
+  [1,"檐下听雨","雨水","青瓦新雨",false],
+  [25,"猫爪接萤","流萤","夏夜木栈",true],
+  [35,"玉兔捞月","中秋","桂影月波",true],
+  [41,"窗沿牧场","日常","种植与喂食",false]
+];
+const reduced=matchMedia("(prefers-reduced-motion: reduce)"),hero=new Shiling.Painter($("#canvas"));
+const p=Shiling.normalize(null),field=$("#field"),entry=$("textarea");
+let current=27,night=false,locked=false,paused=false,phase=3;
+function background(i,dark){
+  if(i===35)return dark?9:8;
+  const season=i<24?Math.floor(i/6):[0,1,2,3,1,3,0,0,0,1,1,2,2,2,3,0,3,0][i-24];
+  return season+(dark?4:0);
+}
+for(const [label,from,to] of [["常用",24,29],["二十四节气",0,24],["节日",29,41]]){
+  const group=document.createElement("optgroup");group.label=label;
+  for(const t of catalog.slice(from,to))group.append(new Option(t.name,t.i));
+  $("#all").append(group);
+}
+$("#all").add(new Option("窗沿牧场","41"));
+for(const t of catalog.slice(29)){
+  const b=document.createElement("button");
+  b.textContent=t.name;b.title=t.desc;b.dataset.holiday=t.i;
+  b.onclick=()=>choose(t.i);$("#holidays").append(b);
+}
+for(const [id,title,term,,dark] of scenes){
+  const button=document.createElement("button"),photo=document.createElement("div"),edge=document.createElement("div");
+  button.dataset.id=id;
+  const canvas=document.createElement("canvas");
+  canvas.setAttribute("aria-hidden","true");
+  edge.append(canvas);photo.append(edge);photo.className="sample";
+  photo.style.backgroundImage="url("+views[background(id,dark)]+")";
+  const b=document.createElement("b"),note=document.createElement("small");
+  b.textContent=title;note.textContent=term;
+  button.append(photo,b,note);$("nav").append(button);
+  button.onclick=()=>choose(id);
+  // Static thumbnails use the same drawing commands and hold no animation timers.
+  const observer=new ResizeObserver(()=>{
+    if(!edge.offsetWidth)return;
+    const miniature=new Shiling.Painter(canvas),scale=Math.max(1,278/edge.offsetWidth);
+    canvas.style.transformOrigin="12px 110px";canvas.style.transform="scale("+(1/scale)+")";
+    miniature.size(edge.offsetWidth*scale,45*scale,12*scale);
+    miniature.configure({...p,visitors:true,corners:true,theme:catalog[id===41?0:id].key,
+      fps:0,level:130,pasture:id===41,planted:Date.now()-90000000,crop:2,prop:1},"",dark);
+    miniature.show(true);miniature.pause(true);miniature.dispose();canvas.hidden=false;
+  });
+  observer.observe(edge);
+}
+function symbol(id,icon,title){
+  const btn=$("#"+id);btn.querySelector("use").setAttribute("href","#"+icon);
+  btn.title=title;btn.setAttribute("aria-label",title);
+}
+function size(){
+  $("#pixels").textContent=field.offsetWidth+" px";
+  hero.size(field.offsetWidth,field.offsetHeight,23);
+}
+function configure(){
+  const act=Shiling.hasStory(p);
+  $("#play").hidden=!act;
+  $("#pause").disabled=$("#play").disabled=reduced.matches;
+  $("#note").textContent=reduced.matches?"已跟随系统静态显示":paused?"已暂停":p.pasture?"这里可以快进，实际种植需 24 小时。":act?"静候片刻，会自动演出。":"沿输入框上沿移动鼠标，看看变化。";
+  $("#visits").hidden=p.pasture;
+  $("#feed").disabled=reduced.matches;
+  symbol("pause",paused?"go":"halt",paused?"继续":"暂停");
+  symbol("mode",night?"sun":"moon",night?"切换到日景":"切换到夜景");
+  hero.configure(p,"",night);hero.show(!document.hidden);hero.pause(paused);
+}
+function syncFarm(){
+  p.crop=$("#crop").selectedIndex;p.prop=$("#prop").selectedIndex;
+  p.reverse=$("#reverse").checked;
+  p.planted=Date.now()-[0,.501,6.001,24.001][phase]*3600000;
+  $("#description").textContent=$("#crop").selectedOptions[0].text+"　"+["刚播种","冒出嫩芽","长出新叶",p.crop===2?"花开了":"成熟了"][phase];
+  document.querySelectorAll("#phase button").forEach((b,k)=>b.setAttribute("aria-pressed",String(k===phase)));
+}
+function choose(id,changed=true){
+  current=id;const item=scenes.find(s=>s[0]===id);
+  if(changed){if(!locked&&item)night=item[4];p.fed=0;paused=false;}
+  p.pasture=id===41;
+  const t=catalog[p.pasture?0:id];p.theme=t.key;
+  document.documentElement.toggleAttribute("data-night",night);
+  $("#stage").style.backgroundImage="url("+views[background(id,night)]+")";
+  $("#name").textContent=item?.[1]||t.name;
+  $("#stamp").textContent=p.pasture?"田":t.group;
+  $("#season").textContent=p.pasture?"日常":t.name;
+  $("#season").hidden=!item;
+  $("#description").textContent=t.desc;
+  $("#all").value=id;
+  $("#farm").hidden=$("#feed").hidden=!p.pasture;
+  for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-pressed",String(+b.dataset.id===id));
+  for(const b of $("#holidays").children)b.setAttribute("aria-pressed",String(+b.dataset.holiday===id));
+  if(p.pasture)syncFarm();
+  size();configure();
+  if(changed&&!reduced.matches)hero.replay();
+}
+$("#crop").onchange=()=>{phase=0;syncFarm();configure();};
+$("#prop").onchange=$("#reverse").onchange=()=>{syncFarm();configure();};
+document.querySelectorAll("#phase button").forEach((b,i)=>b.onclick=()=>{phase=i;syncFarm();configure();});
+$("#feed").onclick=()=>{p.fed=Date.now();paused=false;configure();};
+$("#width").oninput=e=>{field.style.setProperty("--size",e.target.value+"%");size();};
+$("#strength").oninput=e=>{p.level=+e.target.value;$("#level").textContent=p.level+"%";configure();};
+$("#visitors").onchange=e=>{p.visitors=e.target.checked;configure();};
+$("#edges").onchange=e=>{p.corners=e.target.checked;configure();};
+$("#backdrop").onchange=e=>$("#stage").classList.toggle("plain",!e.target.checked);
+$("#pause").onclick=()=>{paused=!paused;configure();};
+$("#mode").onclick=()=>{night=!night;locked=true;choose(current,false);};
+$("#play").onclick=()=>{paused=false;p.fed=0;configure();hero.replay();};
+$("#all").onchange=e=>choose(+e.target.value);
+entry.oninput=()=>hero.typing();
+$("#erase").onclick=()=>{entry.value="";entry.focus();};
+$("#stage").onpointermove=e=>{const r=field.getBoundingClientRect();hero.pointer(e.clientX-r.left,e.clientY-r.top);};
+$("#stage").onpointerleave=()=>hero.pointer(-500,-500);
+new ResizeObserver(size).observe(field);
+document.addEventListener("visibilitychange",()=>hero.show(!document.hidden));
+reduced.onchange=configure;
+window.addEventListener("pagehide",()=>hero.dispose());
+choose(current,false);
+</script>
+</body>
+</html>
